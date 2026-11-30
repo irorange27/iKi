@@ -5,11 +5,11 @@ description: Package layout, dependency boundaries, and common commands for work
 
 # Codebase & Development
 
-iKi is a TypeScript monorepo split into 13 workspace packages.
+iKi is organized as a layered TypeScript monorepo.
 
 ## Package Layout {#layout}
 
-All core logic lives in pure Node/TypeScript packages (`packages/core` up to `packages/harness`). Both `packages/cli` and `packages/desktop` are thin shells on top of `@iki/harness`.
+All core logic lives in pure Node/TypeScript packages (`packages/core` up to `packages/harness`). `packages/cli`, `packages/desktop`, and `packages/im` (the IM gateway shell) sit on top of `@iki/harness` as thin shells.
 
 Dependencies only point downward—shells depend on `harness`, `harness` depends on lower runtime/storage packages, and nothing loops back up. This is checked automatically on every run with `.dependency-cruiser.cjs`.
 
@@ -32,6 +32,7 @@ pnpm exec vitest run packages/*/tests
 
 # Deterministic end-to-end tests (no API key required)
 pnpm run test:e2e:cli:faux
+pnpm run test:e2e:gateway:faux
 pnpm run test:e2e
 
 # Build the standalone npm CLI package (@irorange27/iki)

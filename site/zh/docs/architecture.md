@@ -5,11 +5,11 @@ description: 仓库的分包结构、依赖边界规则及常用开发、测试�
 
 # 代码结构与开发
 
-iKi 是一个包含 13 个 workspace 包的 TypeScript Monorepo。
+iKi 采用清晰分层的 TypeScript Monorepo 结构。
 
 ## 包结构与依赖方向 {#layout}
 
-全部核心业务逻辑位于纯 Node/TypeScript 包中（`packages/core` 至 `packages/harness`）。`packages/cli` 与 `packages/desktop` 均为薄壳入口，共用同一套 `@iki/harness` 运行时。
+全部核心业务逻辑位于纯 Node/TypeScript 包中（`packages/core` 至 `packages/harness`）。`packages/cli`、`packages/desktop` 与 `packages/im`（即时通信网关壳层）均为薄壳入口，共用同一套 `@iki/harness` 运行时。
 
 包间依赖严格自上而下（入口层 → `harness` → 运行时与存储层 → 基础层），禁止循环依赖与反向依赖，并在每次静态检查中通过 `.dependency-cruiser.cjs` 自动校验。
 
@@ -32,6 +32,7 @@ pnpm exec vitest run packages/*/tests
 
 # 运行无 API Key 依赖的确定性端到端测试
 pnpm run test:e2e:cli:faux
+pnpm run test:e2e:gateway:faux
 pnpm run test:e2e
 
 # 构建零运行时依赖的独立 npm CLI 包（@irorange27/iki）

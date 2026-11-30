@@ -54,7 +54,7 @@ const copy = computed(() =>
         ch3Title: '多 Agent 并行协作与后台任务',
         ch3Body:
           '可将复杂任务拆分为多个运行在独立 git worktree 中的并行 Worker，并按角色选用不同模型。终端状态栏实时展示执行进度与日志，长耗时命令自动转入后台执行。',
-        archTitle: '清晰分层的 13 包 Monorepo',
+        archTitle: '清晰分层的模块化架构',
         archSub: '点击任意包查看其职责与允许的向下依赖，每次提交检查均通过 dependency-cruiser 与 knip 自动验证。',
         nextTitle: '阅读文档',
         nextItems: [
@@ -82,7 +82,7 @@ const copy = computed(() =>
         ch3Title: 'Parallel Agents & Background Jobs',
         ch3Body:
           'Split larger tasks across parallel workers in isolated git worktrees, using a stronger coordinator and faster workers. A live status strip shows what every worker and background command is doing so you are never waiting in the dark.',
-        archTitle: 'A 13-Package Monorepo With Clear Layers',
+        archTitle: 'A Layered Modular Architecture',
         archSub: 'Click any package to see what it owns and what it can depend on—checked automatically with dependency-cruiser and knip.',
         nextTitle: 'Explore the Docs',
         nextItems: [

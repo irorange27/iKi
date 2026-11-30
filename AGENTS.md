@@ -19,7 +19,8 @@
 | `agent-loop` | Pure multi-step tool-calling loop (`runAgentLoop`) |
 | `tools` | Pluggable built-in tools (`@iki/tools/shell`: OS-split `bash`/`pwsh` + durable background `job` tool, configured via `[tools.shell]`) |
 | `harness` | Composition root: `thread_session`, `turn_prep`, `agent/turn`, `workspaces`, `mcp`, `runtimes`, `config`, host tool wiring |
-| `cli` | Fullscreen `pi-tui` (`TuiAltScreen`) interactive REPL & `--print` / `--json` CLI |
+| `im` | Outer IM gateway shell (`PlatformProvider` registry, identity `/pair`, Default-Deny policy, access gate, Feishu/Lark adapter, configured via `[im]`) |
+| `cli` | Fullscreen `pi-tui` (`TuiAltScreen`) interactive REPL, `iki connect` / `iki gateway`, & `--print` / `--json` CLI |
 | `desktop` | Thin Electron + Vue shell (main/preload/renderer) |
 
 Every package has its own `README.md` documenting boundaries and entry points.
@@ -29,8 +30,8 @@ Every package has its own `README.md` documenting boundaries and entry points.
 1. Read before writing; keep changes minimal, reversible, and free of speculative abstraction.
 2. Completion gate: `pnpm run ci:quality` (`eslint`, `tsc`, `vue-tsc`, `depcruise`, `knip --production`) + unit tests (`pnpm exec vitest run packages/*/tests`).
 3. Cross-layer E2E verification:
-   - Faux (keyless, deterministic): `pnpm run test:e2e:cli:faux` (CLI multi-turn, KV-cache prefix stability, `/jobs`, `/compact`, REPL) and `pnpm run test:e2e:desktop:faux` (Electron Settings UI, `models.toml`, streaming chat, multi-turn history, restart recovery). `pnpm run test:e2e` runs both.
-   - Live (real LLM API, self-skips if local gateway unreachable): `pnpm run test:e2e:cli:live` and `pnpm run test:e2e:desktop:live` (`pnpm run test:e2e:live` runs both). Desktop UI debugging: `pnpm run app:debug` + `pnpm run cdp`.
+   - Faux (keyless, deterministic): `pnpm run test:e2e:cli:faux` (CLI multi-turn, KV-cache prefix stability, `/jobs`, `/compact`, REPL), `pnpm run test:e2e:desktop:faux` (Electron Settings UI, `models.toml`, streaming chat, multi-turn history, restart recovery), and `pnpm run test:e2e:gateway:faux` (IM Gateway WS + Card 2.0 + multi-turn + group buffer). `pnpm run test:e2e` runs CLI + Desktop.
+   - Live (real LLM API, self-skips if local gateway unreachable): `pnpm run test:e2e:cli:live`, `pnpm run test:e2e:desktop:live`, and `pnpm run test:e2e:gateway:live` (`pnpm run test:e2e:live` runs CLI + Desktop). Desktop UI debugging: `pnpm run app:debug` + `pnpm run cdp`.
 4. Non-negotiables: no `pnpm-lock.yaml` or `.github` edits without explicit request; no native/OTel/Langfuse deps in the Vite main chunk; never import `@iki/tools` or `packages/harness/src/tools` from desktop renderer code.
 5. Release tags trigger the macOS build (`release-build.yml`) and must match root `package.json` version. Before pushing a tag, package locally (`pnpm run package`) and launch `packages/desktop/out/iki-darwin-<arch>/iki.app/Contents/MacOS/iki` from a terminal to watch stderr.
 6. Reviews & GitHub templates: before creating or updating an Issue or PR, read and follow `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`) or `.github/pull_request_template.md`, and keep PR titles Conventional Commits compliant (`.github/workflows/semantic-pr-title.yml`). Run the PR review protocol (`packages/harness/HARNESS_REVIEW.md`, `node scripts/pr_review_brief.mjs`) and resolve every blocking finding before merging.
@@ -48,6 +49,7 @@ Read [packages/harness/README.md](packages/harness/README.md) and [packages/harn
 | You want to… | Start here |
 |---|---|
 | Add / modify a built-in tool plugin | `packages/tools/src/` + `[tools.*]` in `packages/core/src/domain/settings.ts` + wire in `packages/harness/src/tools/index.ts` |
+| Add / modify an IM platform adapter | `packages/im/README.md` + `packages/core/src/types/im.ts` + `packages/im/src/platforms/` + register in `packages/im/src/registry.ts` |
 | Change system prompt order / `<system_reminder>` | `packages/system-prompt/src/` (`README.md` documents exact slot order) + `packages/harness/src/turn_prep/context.ts`, `context_blocks.ts` |
 | Change context budget / compaction | `packages/harness/src/agent/context_budget.ts`, `agent/turn/turn_budget.ts`, `thread_session/compaction.ts` |
 | Change LLM adapter / caching / providers | `packages/llm-pi-ai/src/factory.ts`, `pi_adapter.ts` |

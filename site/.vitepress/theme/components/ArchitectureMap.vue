@@ -18,10 +18,19 @@ const packages: PkgInfo[] = [
     id: '@iki/cli',
     layer: 'shell',
     role: {
-      en: 'Terminal UI (pi-tui), interactive Swarm/Jobs views, setup wizard, updater, and standalone npm bundle (@irorange27/iki).',
-      zh: '终端界面（pi-tui）、Swarm/后台任务查看器、配置向导、自更新以及独立的 npm 包（@irorange27/iki）。',
+      en: 'Terminal UI (pi-tui), interactive Swarm/Jobs views, IM gateway commands, setup wizard, updater, and standalone npm bundle (@irorange27/iki).',
+      zh: '终端界面（pi-tui）、Swarm/后台任务查看器、IM 网关命令、配置向导、自更新以及独立的 npm 包（@irorange27/iki）。',
     },
-    deps: ['@iki/harness', '@iki/tools', '@iki/store', '@iki/core'],
+    deps: ['@iki/im', '@iki/harness', '@iki/tools', '@iki/store', '@iki/core'],
+  },
+  {
+    id: '@iki/im',
+    layer: 'shell',
+    role: {
+      en: 'Decoupled IM gateway shell: platform plugin registry (Feishu/Lark & extensible adapters), /pair identity linking, Default-Deny policy, and group access gate.',
+      zh: '解耦的即时通信网关壳层：平台插件注册表（飞书/Lark 及可扩展适配器）、/pair 身份认主、Default-Deny 权限策略与群聊治理门禁。',
+    },
+    deps: ['@iki/harness', '@iki/system-prompt', '@iki/store', '@iki/core'],
   },
   {
     id: '@iki/desktop',
@@ -136,13 +145,16 @@ const packages: PkgInfo[] = [
 const selectedId = ref<string>('@iki/harness');
 
 const layers: Array<{ key: PkgInfo['layer']; title: Record<Locale, string> }> = [
-  { key: 'shell', title: { en: 'App Shells', zh: '入口（CLI / 桌面端）' } },
+  { key: 'shell', title: { en: 'App & Gateway Shells', zh: '入口与壳层（CLI / 桌面端 / IM）' } },
   { key: 'composition', title: { en: 'Core Orchestration', zh: '核心编排' } },
   { key: 'runtime', title: { en: 'Runtime & Storage', zh: '运行时与存储' } },
   { key: 'leaf', title: { en: 'Base Types & Config', zh: '基础类型与配置' } },
 ];
 
-const selectedPkg = () => packages.find(p => p.id === selectedId.value) ?? packages[2]!;
+const selectedPkg = () =>
+  packages.find(p => p.id === selectedId.value) ??
+  packages.find(p => p.id === '@iki/harness') ??
+  packages[0]!;
 </script>
 
 <template>
