@@ -146,8 +146,15 @@ const extractIssueRefs = text => {
   return Array.from(refs);
 };
 
+// 仅对非实质功能类提交（如 chore/docs 或非规范提交）应用发版杂项过滤，
+// 避免误杀 `feat(changelog): ...`、`fix(changelog): ...` 等工具本身的功能改动
+const NON_BOOKKEEPING_TYPES = new Set(['feat', 'fix', 'perf', 'refactor']);
+
 const isReleaseBookkeepingCommit = commit => {
   const parsed = parseConventionalSubject(commit.subject);
+  if (parsed && NON_BOOKKEEPING_TYPES.has(parsed.type)) {
+    return false;
+  }
   const text = `${commit.subject}\n${commit.body || ''}`;
   if (RELEASE_BOOKKEEPING_PATTERNS.some(pattern => pattern.test(text))) {
     return true;
