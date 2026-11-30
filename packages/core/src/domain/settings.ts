@@ -174,6 +174,14 @@ export const NetworkSettingsSchema = z.object({
     .prefault({}),
   timeout: z.number().finite().catch(5000),
   retryAttempts: z.number().finite().catch(3),
+  /** Timeout (ms) for remote models.dev capability lookup; 0 disables remote lookup. */
+  modelsDevTimeoutMs: z.number().int().nonnegative().catch(1200),
+  /** Timeout (ms) for live provider `/models` discovery. */
+  modelDiscoveryTimeoutMs: z.number().int().positive().catch(8000),
+  /** Fallback context window when neither catalog nor provider reports one. */
+  defaultContextWindowTokens: z.number().int().positive().catch(128000),
+  /** npm registry URL for CLI update checks and self-update. */
+  npmRegistryUrl: z.string().catch('https://registry.npmjs.org'),
 });
 export type NetworkSettings = z.infer<typeof NetworkSettingsSchema>;
 
@@ -206,8 +214,40 @@ export const ContextSettingsSchema = z.object({
   enabled: z.boolean().catch(true),
   maxIdentityTokens: z.number().int().nonnegative().catch(320),
   maxSkillTokens: z.number().int().nonnegative().catch(1200),
+  projectInstructionsMaxTokens: z.number().int().positive().catch(8192),
+  autoCompactThreshold: z.number().min(0.2).max(0.98).catch(0.8),
+  autoCompactKeepRatio: z.number().min(0.05).max(0.8).catch(0.2),
+  autoCompactRetainFloorTokens: z.number().int().nonnegative().catch(1200),
+  summaryMaxOutputTokens: z.number().int().positive().catch(2000),
 });
 export type ContextSettings = z.infer<typeof ContextSettingsSchema>;
+
+export const AgentSettingsSchema = z.object({
+  maxIterations: z.number().int().positive().catch(200),
+  maxAutonomousBatches: z.number().int().positive().catch(50),
+  retryMaxAttempts: z.number().int().nonnegative().catch(3),
+  retryBaseDelayMs: z.number().int().positive().catch(1000),
+  retryMaxDelayMs: z.number().int().positive().catch(30000),
+  gitTimeoutMs: z.number().int().positive().catch(30000),
+  /** Terminal run history retention in days; 0 disables automatic cleanup. */
+  runRetentionDays: z.number().int().nonnegative().catch(90),
+});
+export type AgentSettings = z.infer<typeof AgentSettingsSchema>;
+
+export const ImSettingsSchema = z.object({
+  defaultPersonality: z.enum(['default', 'concise', 'friendly']).catch('friendly'),
+  busyPolicy: z.enum(['queue', 'steer']).catch('queue'),
+  groupIsolation: z.enum(['shared', 'per_user']).catch('shared'),
+  maxConcurrentTurns: z.number().int().positive().catch(4),
+  ignoreBots: z.boolean().catch(true),
+  requireMentionInGroups: z.boolean().catch(true),
+  groupMaxTriggersPerWindow: z.number().int().positive().catch(12),
+  groupWindowMs: z.number().int().positive().catch(60000),
+  groupCooldownMs: z.number().int().positive().catch(60000),
+  groupHistoryLimit: z.number().int().nonnegative().catch(20),
+  pairCodeTtlMs: z.number().int().positive().catch(300000),
+});
+export type ImSettings = z.infer<typeof ImSettingsSchema>;
 
 export const SpeechSettingsSchema = z.object({
   enabled: z.boolean().catch(false),
@@ -311,6 +351,8 @@ export const AppSettingsSchema = z.object({
   keybindings: KeybindingsSettingsSchema.prefault({}).catch(KeybindingsSettingsSchema.parse({})),
   chat: ChatSettingsSchema.prefault({}).catch(ChatSettingsSchema.parse({})),
   context: ContextSettingsSchema.prefault({}).catch(ContextSettingsSchema.parse({})),
+  agent: AgentSettingsSchema.prefault({}).catch(AgentSettingsSchema.parse({})),
+  im: ImSettingsSchema.prefault({}).catch(ImSettingsSchema.parse({})),
   speech: SpeechSettingsSchema.prefault({}).catch(SpeechSettingsSchema.parse({})),
   toolModel: ToolModelSettingsSchema.prefault({}).catch(ToolModelSettingsSchema.parse({})),
   toolExecution: ToolExecutionSettingsSchema.prefault({}).catch(

@@ -138,6 +138,7 @@ export class PiToolTurnHarness {
       ...(typeof this.config.maxInputTokens === 'number'
         ? { maxInputTokens: this.config.maxInputTokens }
         : {}),
+      ...(this.config.compaction ? { compaction: this.config.compaction } : {}),
       ...(this.config.threadId ? { threadId: this.config.threadId } : {}),
       ...(signal ? { signal } : {}),
       ...(existingSummary ? { existingSummary } : {}),
@@ -192,6 +193,7 @@ export class PiToolTurnHarness {
         requestView,
         maxInputTokens: this.config.maxInputTokens,
         overheadTokens,
+        ...(this.config.compaction ? { compaction: this.config.compaction } : {}),
         ...(force ? { force: true } : {}),
         ...(this.config.threadId ? { threadId: this.config.threadId } : {}),
         ...(signal ? { signal } : {}),

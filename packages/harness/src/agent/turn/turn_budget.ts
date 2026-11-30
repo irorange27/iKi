@@ -68,6 +68,7 @@ export const preparePiTurnHistory = async (params: {
 
   toolSchemaTokens?: number;
   maxInputTokens?: number;
+  compaction?: { threshold?: number; keepRatio?: number; retainFloorTokens?: number };
   threadId?: string;
   signal?: AbortSignal;
   existingSummary?: string;
@@ -93,6 +94,15 @@ export const preparePiTurnHistory = async (params: {
   const planned = autoCompactHistory({
     history,
     maxInputTokens: params.maxInputTokens - overhead - (params.toolSchemaTokens ?? 0),
+    ...(typeof params.compaction?.threshold === 'number'
+      ? { threshold: params.compaction.threshold }
+      : {}),
+    ...(typeof params.compaction?.keepRatio === 'number'
+      ? { keepRatio: params.compaction.keepRatio }
+      : {}),
+    ...(typeof params.compaction?.retainFloorTokens === 'number'
+      ? { retainTokens: params.compaction.retainFloorTokens }
+      : {}),
   });
   let requestHistory = history;
   let turnStartSummaryMessage: ModelMessage | undefined = params.previousSummaryMessage;
@@ -173,6 +183,7 @@ export const compactPiRequestStep = async (params: {
 
   previousSummaryMessage?: ModelMessage;
   preferredModel?: ToolModelConfig;
+  compaction?: { threshold?: number; keepRatio?: number; retainFloorTokens?: number };
 }): Promise<CompactPiRequestStepResult> => {
   const budget = params.maxInputTokens - params.overheadTokens;
   const originalTokens = params.requestView.reduce((sum, message) => sum + estimateMessageTokens(message), 0);
@@ -191,11 +202,18 @@ export const compactPiRequestStep = async (params: {
   // retry halves the retained share, because re-slicing at the same keepRatio
   // reproduces the same oversized view and pays for a summarization call that
   // cannot change the outcome.
+  const baseKeepRatio = params.compaction?.keepRatio ?? AUTO_COMPACT_KEEP_RATIO;
   for (let attempt = 0; attempt <= COMPACTION_RETRIES; attempt += 1) {
     const planned = autoCompactHistory({
       history: view,
       maxInputTokens: params.force ? Math.max(1, Math.floor(lastTokens * 0.5)) : budget,
-      keepRatio: AUTO_COMPACT_KEEP_RATIO / 2 ** attempt,
+      ...(typeof params.compaction?.threshold === 'number'
+        ? { threshold: params.compaction.threshold }
+        : {}),
+      keepRatio: baseKeepRatio / 2 ** attempt,
+      ...(typeof params.compaction?.retainFloorTokens === 'number'
+        ? { retainTokens: params.compaction.retainFloorTokens }
+        : {}),
     });
     // "Nothing left to compact" is not a failure: the view is already all
     // protected content. Only landing above budget after a real compaction is.

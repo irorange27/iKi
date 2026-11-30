@@ -15,8 +15,14 @@ export const sleep = (ms: number): Promise<void> =>
   new Promise<void>(resolve => setTimeout(resolve, ms));
 
 /** Exponential backoff over the number of already-failed attempts. */
-export const piRetryDelayMs = (failedAttempts: number): number =>
-  Math.min(PI_RETRY_BASE_DELAY_MS * Math.pow(2, failedAttempts), PI_RETRY_MAX_DELAY_MS);
+export const piRetryDelayMs = (
+  failedAttempts: number,
+  options?: { baseDelayMs?: number; maxDelayMs?: number }
+): number => {
+  const base = options?.baseDelayMs ?? PI_RETRY_BASE_DELAY_MS;
+  const max = options?.maxDelayMs ?? PI_RETRY_MAX_DELAY_MS;
+  return Math.min(base * Math.pow(2, failedAttempts), max);
+};
 
 export const contentFilterRefusal = (partialText?: string): RefusalError =>
   new RefusalError('Model response was blocked by content filter', 'content-filter', partialText);

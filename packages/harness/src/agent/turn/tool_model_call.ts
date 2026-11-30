@@ -17,9 +17,10 @@ import {
   sleep,
 } from './retry';
 import type { LoopDelta } from '@iki/agent-loop';
-import type { HarnessConfig } from '../harness/harness_types';
+import type { HarnessConfig, HarnessRetryOptions } from '../harness/harness_types';
 import { shouldUseCacheRetention , buildPiModel, callPiChat, projectToolsToPiTools } from '@iki/llm-pi-ai/pi_adapter';
 import {
+  getLlmRuntimeNetworkOptions,
   getProviderConfig,
   resolvePiModelCapability,
   resolveProviderApi,
@@ -50,9 +51,10 @@ export const withPiRetry = (
   attempt: () => { stream: AsyncIterable<PiStreamEvent>; final: Promise<AssistantMessage> },
   request: { messages: PiMessage[]; signal?: AbortSignal },
   onRecoveryNote?: (noteText: string) => void,
-
-  onContextOverflow?: () => Promise<void>
+  onContextOverflow?: () => Promise<void>,
+  retryOptions?: HarnessRetryOptions
 ): { events: AsyncIterable<LoopDelta>; final: Promise<AssistantMessage> } => {
+  const maxAttempts = retryOptions?.maxAttempts ?? PI_RETRY_MAX_ATTEMPTS;
   const queue: LoopDelta[] = [];
   let notify: (() => void) | undefined;
   let done = false;
@@ -108,13 +110,13 @@ export const withPiRetry = (
             continue;
           }
           if (
-            attemptIndex < PI_RETRY_MAX_ATTEMPTS &&
+            attemptIndex < maxAttempts &&
             !streamed &&
             !request.signal?.aborted &&
             isRetryableError(failure)
           ) {
             attemptIndex += 1;
-            await sleep(piRetryDelayMs(attemptIndex - 1));
+            await sleep(piRetryDelayMs(attemptIndex - 1, retryOptions));
             const note = recoveryNoteFor(failure);
 
             request.messages.push({ role: 'user', content: note, timestamp: Date.now() });
@@ -123,7 +125,7 @@ export const withPiRetry = (
               level: 'warn',
               event: 'llm.turn.retry',
               outcome: 'started',
-              message: `Pi tool turn step failed, retrying (attempt ${attemptIndex}/${PI_RETRY_MAX_ATTEMPTS})`,
+              message: `Pi tool turn step failed, retrying (attempt ${attemptIndex}/${maxAttempts})`,
               data: { errorMessage: getErrorMessage(failure) },
             });
             continue;
@@ -178,7 +180,10 @@ export const defaultPiToolModelCall: PiToolModelCall = (config, request) => {
     baseUrl: provider.baseURL || piBuiltinModel?.baseUrl || '',
 
     api: resolveProviderApi(config.providerType, provider, config.model),
-    contextWindow: capability?.contextWindow ?? 128000,
+    contextWindow:
+      capability?.contextWindow ??
+      getLlmRuntimeNetworkOptions().defaultContextWindowTokens ??
+      128000,
     maxTokens: config.maxOutputTokens ?? capability?.maxTokens ?? 4096,
     ...(capability?.input ? { input: capability.input } : {}),
     ...(capability?.cost ? { cost: capability.cost } : {}),
@@ -204,6 +209,7 @@ export const defaultPiToolModelCall: PiToolModelCall = (config, request) => {
     },
     request,
     request.onRecoveryNote,
-    request.onContextOverflow
+    request.onContextOverflow,
+    config.retry
   );
 };

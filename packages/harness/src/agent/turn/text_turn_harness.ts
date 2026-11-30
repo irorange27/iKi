@@ -9,6 +9,7 @@ import {
   type ModelMessage,
 } from '@iki/llm/message/model_history';
 import {
+  getLlmRuntimeNetworkOptions,
   resolvePersonaPrompt,
   getProviderConfig,
   resolvePiModelCapability,
@@ -54,7 +55,10 @@ const defaultPiTextModelCall: PiTextModelCall = (config, request) => {
 
     api: resolveProviderApi(config.providerType, provider, config.model),
 
-    contextWindow: capability?.contextWindow ?? 128000,
+    contextWindow:
+      capability?.contextWindow ??
+      getLlmRuntimeNetworkOptions().defaultContextWindowTokens ??
+      128000,
     maxTokens: config.maxOutputTokens ?? capability?.maxTokens ?? 4096,
     ...(capability?.input ? { input: capability.input } : {}),
     ...(capability?.cost ? { cost: capability.cost } : {}),
@@ -138,6 +142,7 @@ export class PiTextTurnHarness {
       ...(typeof this.config.maxInputTokens === 'number'
         ? { maxInputTokens: this.config.maxInputTokens }
         : {}),
+      ...(this.config.compaction ? { compaction: this.config.compaction } : {}),
       ...(this.config.threadId ? { threadId: this.config.threadId } : {}),
       ...(signal ? { signal } : {}),
       ...(existingSummary ? { existingSummary } : {}),
@@ -162,7 +167,9 @@ export class PiTextTurnHarness {
     const storedTrack = this.history;
     const recoveryNotes: ModelMessage[] = [];
 
-    for (let attempt = 0; attempt <= PI_RETRY_MAX_ATTEMPTS; attempt++) {
+    const maxRetryAttempts = this.config.retry?.maxAttempts ?? PI_RETRY_MAX_ATTEMPTS;
+
+    for (let attempt = 0; attempt <= maxRetryAttempts; attempt++) {
       signal?.throwIfAborted();
       const attemptStartedAt = Date.now();
       const attemptHistory = [...requestHistory, ...recoveryNotes];
@@ -242,7 +249,7 @@ export class PiTextTurnHarness {
       }
 
       const canRetry =
-        attempt < PI_RETRY_MAX_ATTEMPTS && !signal?.aborted && !streamedText && isRetryableError(failure);
+        attempt < maxRetryAttempts && !signal?.aborted && !streamedText && isRetryableError(failure);
       if (!canRetry) {
         logger.event({
           level: 'error',
@@ -260,12 +267,12 @@ export class PiTextTurnHarness {
         throw failure;
       }
 
-      const delay = piRetryDelayMs(attempt);
+      const delay = piRetryDelayMs(attempt, this.config.retry);
       logger.event({
         level: 'warn',
         event: 'llm.turn.retry',
         outcome: 'started',
-        message: `Pi text turn failed, retrying (attempt ${attempt + 1}/${PI_RETRY_MAX_ATTEMPTS}) after ${delay}ms`,
+        message: `Pi text turn failed, retrying (attempt ${attempt + 1}/${maxRetryAttempts}) after ${delay}ms`,
         data: { providerType: this.config.providerType, model: this.config.model, errorMessage: getErrorMessage(failure) },
       });
       await sleep(delay);

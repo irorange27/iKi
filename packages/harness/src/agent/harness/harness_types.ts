@@ -10,6 +10,18 @@ import type {
 } from '@iki/harness/agent/types';
 import type { ApprovalPolicy } from './tool_resolver';
 
+export type HarnessRetryOptions = {
+  maxAttempts?: number;
+  baseDelayMs?: number;
+  maxDelayMs?: number;
+};
+
+export type HarnessCompactionOptions = {
+  threshold?: number;
+  keepRatio?: number;
+  retainFloorTokens?: number;
+};
+
 export type HarnessConfig = {
   providerType: string;
   providerId?: string;
@@ -29,6 +41,8 @@ export type HarnessConfig = {
 
   reasoningEffort?: string;
   threadId?: string;
+  retry?: HarnessRetryOptions;
+  compaction?: HarnessCompactionOptions;
 };
 
 export type InlineExecutionRecord = {

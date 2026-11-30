@@ -75,7 +75,7 @@ export const buildIdentityContext = (
   const runtimeWorkspaceText = workspaceSystemMessage?.(threadId)?.trim() ?? '';
   const instructionsBudget = Math.max(
     contextConfig.maxIdentityTokens,
-    PROJECT_INSTRUCTIONS_MAX_TOKENS
+    contextConfig.projectInstructionsMaxTokens ?? PROJECT_INSTRUCTIONS_MAX_TOKENS
   );
   const instructionsClip = clipTextToTokenBudget(
     agentInstructions?.trim() ?? '',

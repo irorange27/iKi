@@ -17,6 +17,7 @@ import {
 } from './tool_execution';
 import { parseApprovalPolicy } from '../workspaces/thread_mode';
 import type { ThreadWorkspaceSelection } from '../workspaces/thread_workspace';
+import { getAppConfig } from '../config';
 import { resolveToolCallMaxIterations } from './constants';
 
 /**
@@ -98,7 +99,10 @@ export const deriveRunTurnPlan = (run: AgentRun): RunTurnPlan => {
     ...(reasoningEffort ? { reasoningEffort } : {}),
     ...(autonomous ? { autonomous } : {}),
     ...(workspaceSelection !== undefined ? { workspaceSelection } : {}),
-    maxIterations: resolveToolCallMaxIterations(getRunMaxIterations(run)),
+    maxIterations: resolveToolCallMaxIterations(
+      getRunMaxIterations(run),
+      getAppConfig().agent.maxIterations
+    ),
   };
 };
 

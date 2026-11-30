@@ -1,4 +1,5 @@
 import { cleanupOldAgentRuns } from '@iki/store/agent_runs';
+import { getAppConfig } from '@iki/harness/config';
 import { recoverStuckRunsOnStartup } from '@iki/harness/thread_session/run_recovery';
 import { createLogger } from '@iki/core/logger';
 import { startAwaiterScheduler, stopAwaiterScheduler } from '../awaiters/awaiters';
@@ -13,14 +14,16 @@ let cleanupInterval: ReturnType<typeof setInterval> | undefined;
 
 const runTtlCleanup = () => {
   try {
-    const result = cleanupOldAgentRuns(RUN_TTL_MAX_AGE_DAYS);
+    const maxAgeDays = getAppConfig().agent.runRetentionDays ?? RUN_TTL_MAX_AGE_DAYS;
+    if (maxAgeDays <= 0) return;
+    const result = cleanupOldAgentRuns(maxAgeDays);
     if (result.deletedRuns > 0) {
       runtimeLogger.event({
         level: 'info',
         event: 'runtime.ttl.cleanup',
         outcome: 'succeeded',
-        message: `Cleaned up ${result.deletedRuns} old terminal runs older than ${RUN_TTL_MAX_AGE_DAYS} days`,
-        data: { deletedRuns: result.deletedRuns, maxAgeDays: RUN_TTL_MAX_AGE_DAYS },
+        message: `Cleaned up ${result.deletedRuns} old terminal runs older than ${maxAgeDays} days`,
+        data: { deletedRuns: result.deletedRuns, maxAgeDays },
       });
     }
   } catch (error) {

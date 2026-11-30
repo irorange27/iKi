@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { getUserDataPath } from '@iki/core/platform';
 import * as workspaceDb from '@iki/store/workspaces';
+import { getAppConfig } from '../config';
 import type { ThreadWorkspaceSelection } from './thread_workspace';
 import { THREAD_WORKTREE_WORKSPACE_PREFIX } from './worktree_ids';
 
@@ -36,7 +37,7 @@ const runGit = (cwd: string, args: string[]): string =>
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: GIT_TIMEOUT_MS,
+    timeout: getAppConfig().agent.gitTimeoutMs ?? GIT_TIMEOUT_MS,
   }).trim();
 
 const tryGit = (cwd: string, args: string[]): string | null => {

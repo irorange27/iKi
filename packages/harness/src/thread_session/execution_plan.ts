@@ -4,7 +4,12 @@ import type {
   AgentRunWorkingState,
 } from '@iki/core/types/agent_run';
 import type { ApprovalPolicy } from '../agent/harness/tool_resolver';
-import type { HarnessConfig } from '../agent/harness/harness_types';
+import type {
+  HarnessCompactionOptions,
+  HarnessConfig,
+  HarnessRetryOptions,
+} from '../agent/harness/harness_types';
+import { getAppConfig } from '../config';
 import type { ThreadWorkspaceSelection } from '../workspaces/thread_workspace';
 import { parseApprovalPolicy } from '../workspaces/thread_mode';
 import { getPersonalityStylePrompt } from '@iki/llm/message/personality';
@@ -31,6 +36,8 @@ export type ExecutionPlan = {
     step: number;
     batch?: { max: number; continuePrompt?: string };
   };
+  retry?: HarnessRetryOptions;
+  compaction?: HarnessCompactionOptions;
 
   maxInputTokens?: number;
   maxOutputTokens?: number;
@@ -62,6 +69,7 @@ export const assembleExecutionPlan = (params: {
   workspaceSelection: ThreadWorkspaceSelection | null;
 }): ExecutionPlan => {
   const { options, preparedTurn, transport, workspaceSelection } = params;
+  const appConfig = getAppConfig();
   const approvalPolicy = parseApprovalPolicy(options.approvalPolicy);
   return {
     providerType: options.providerType,
@@ -74,7 +82,7 @@ export const assembleExecutionPlan = (params: {
     autoApproveToolRequests: preparedTurn.autoApproveToolRequests,
     ...(approvalPolicy ? { approvalPolicy } : {}),
     budget: {
-      step: resolveToolCallMaxIterations(options.maxIterations),
+      step: resolveToolCallMaxIterations(options.maxIterations, appConfig.agent.maxIterations),
       ...(options.autonomous
         ? {
             batch: {
@@ -85,6 +93,16 @@ export const assembleExecutionPlan = (params: {
             },
           }
         : {}),
+    },
+    retry: {
+      maxAttempts: appConfig.agent.retryMaxAttempts,
+      baseDelayMs: appConfig.agent.retryBaseDelayMs,
+      maxDelayMs: appConfig.agent.retryMaxDelayMs,
+    },
+    compaction: {
+      threshold: appConfig.context.autoCompactThreshold,
+      keepRatio: appConfig.context.autoCompactKeepRatio,
+      retainFloorTokens: appConfig.context.autoCompactRetainFloorTokens,
     },
     ...(typeof preparedTurn.maxInputTokens === 'number'
       ? { maxInputTokens: preparedTurn.maxInputTokens }
@@ -133,6 +151,8 @@ export const planToHarnessConfig = (plan: ExecutionPlan): HarnessConfig => ({
   ...(typeof plan.maxInputTokens === 'number' ? { maxInputTokens: plan.maxInputTokens } : {}),
   ...(plan.reasoningEffort ? { reasoningEffort: plan.reasoningEffort } : {}),
   ...(plan.threadId ? { threadId: plan.threadId } : {}),
+  ...(plan.retry ? { retry: plan.retry } : {}),
+  ...(plan.compaction ? { compaction: plan.compaction } : {}),
 });
 
 export const planToRunTrackerParams = (

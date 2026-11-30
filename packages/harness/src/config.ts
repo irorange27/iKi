@@ -5,6 +5,7 @@ import { normalizeAppLocale } from '@iki/core/i18n/locale';
 import { getConfig, setConfig } from '@iki/store/database';
 import { getDisplayScale, getLocale, getTheme } from '@iki/core/platform';
 import { setNetworkConfigReader } from '@iki/llm/network/http';
+import { setLlmRuntimeNetworkOptionsReader } from '@iki/llm-pi-ai/factory';
 
 function getSystemConfig(): AppConfig {
   const locale = getLocale();
@@ -33,3 +34,4 @@ export const setAppConfig = (config: AppConfig): void => {
 };
 
 setNetworkConfigReader(() => getAppConfig()?.network ?? null);
+setLlmRuntimeNetworkOptionsReader(() => getAppConfig()?.network ?? null);

@@ -179,7 +179,12 @@ const fetchLatestNpmVersion = async (options?: {
   fetchImpl?: typeof fetch;
 }): Promise<{ version: string | null; error?: string }> => {
   const pkg = options?.packageName ?? resolveCliPackageName();
-  const registry = (options?.registryUrl ?? DEFAULT_REGISTRY_URL).replace(/\/+$/, '');
+  const registry = (
+    options?.registryUrl ??
+    process.env.IKI_NPM_REGISTRY ??
+    process.env.npm_config_registry ??
+    DEFAULT_REGISTRY_URL
+  ).replace(/\/+$/, '');
   const fetchFn = options?.fetchImpl ?? fetch;
   const timeoutMs = options?.timeoutMs ?? EXPLICIT_TIMEOUT_MS;
   const url = `${registry}/${encodeURIComponent(pkg)}/latest`;

@@ -145,7 +145,8 @@ export const generateThreadSummary = async (params: {
         ...(generationSettings.providerOptions
           ? { providerOptions: generationSettings.providerOptions }
           : {}),
-        maxOutputTokens: SUMMARY_MAX_OUTPUT_TOKENS,
+        maxOutputTokens:
+          getAppConfig().context.summaryMaxOutputTokens ?? SUMMARY_MAX_OUTPUT_TOKENS,
         ...(params.threadId ? { threadId: params.threadId } : {}),
         ...(params.abortSignal ? { abortSignal: params.abortSignal } : {}),
       });

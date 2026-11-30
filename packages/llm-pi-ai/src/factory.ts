@@ -42,10 +42,27 @@ import {
 
 const factoryLogger = createLogger({ module: 'llm_factory' });
 const MODELS_DEV_CACHE_TTL_MS = 3600000;
-const MODELS_DEV_TIMEOUT_MS = 1200;
+const DEFAULT_MODELS_DEV_TIMEOUT_MS = 1200;
 const MODELS_DEV_FAILURE_COOLDOWN_MS = 300000;
 
-const PI_DEFAULT_CONTEXT_WINDOW = 128000;
+const DEFAULT_PI_CONTEXT_WINDOW = 128000;
+
+export type LlmRuntimeNetworkOptions = {
+  modelsDevTimeoutMs?: number;
+  modelDiscoveryTimeoutMs?: number;
+  defaultContextWindowTokens?: number;
+};
+
+let runtimeNetworkOptionsReader: (() => LlmRuntimeNetworkOptions | null) | null = null;
+
+export const setLlmRuntimeNetworkOptionsReader = (
+  reader: () => LlmRuntimeNetworkOptions | null
+): void => {
+  runtimeNetworkOptionsReader = reader;
+};
+
+export const getLlmRuntimeNetworkOptions = (): LlmRuntimeNetworkOptions =>
+  runtimeNetworkOptionsReader?.() ?? {};
 
 export const resolvePiModelCapability = (params: {
   providerType: string;
@@ -454,7 +471,10 @@ const generateViaPi = async (
     baseUrl: config.baseURL || piBuiltinModel?.baseUrl || '',
     api: resolveProviderApi(options.providerType, config, options.modelId),
 
-    contextWindow: capability?.contextWindow ?? PI_DEFAULT_CONTEXT_WINDOW,
+    contextWindow:
+      capability?.contextWindow ??
+      getLlmRuntimeNetworkOptions().defaultContextWindowTokens ??
+      DEFAULT_PI_CONTEXT_WINDOW,
     maxTokens: options.maxOutputTokens ?? capability?.maxTokens ?? 4096,
     ...(capability?.input ? { input: capability.input } : {}),
     ...(capability?.cost ? { cost: capability.cost } : {}),
@@ -610,6 +630,12 @@ const startModelsDevCatalogRefresh = (): Promise<ModelsDevCatalog | null> => {
     return Promise.resolve(cachedModelsDevCatalog);
   }
 
+  const modelsDevTimeoutMs =
+    getLlmRuntimeNetworkOptions().modelsDevTimeoutMs ?? DEFAULT_MODELS_DEV_TIMEOUT_MS;
+  if (modelsDevTimeoutMs <= 0) {
+    return Promise.resolve(cachedModelsDevCatalog);
+  }
+
   const refreshPromise: Promise<ModelsDevCatalog | null> = (async () => {
     try {
       const response = await fetchWithTimeout(
@@ -620,7 +646,7 @@ const startModelsDevCatalogRefresh = (): Promise<ModelsDevCatalog | null> => {
             accept: 'application/json',
           },
         },
-        { timeoutMs: MODELS_DEV_TIMEOUT_MS, retries: 0 }
+        { timeoutMs: modelsDevTimeoutMs, retries: 0 }
       );
       if (!response.ok) {
         throw new Error(`Fetch failed: ${response.status} ${response.statusText}`);

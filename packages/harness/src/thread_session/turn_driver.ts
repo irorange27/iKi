@@ -4,6 +4,7 @@ import { addTurnPerf, type AgentStep, type AgentTurnPerf } from '@iki/harness/ag
 import type { ConversationPreview } from '@iki/core/types/companion';
 import { runWithToolRuntimeContext } from '@iki/core/utils/runtime_context';
 import type { CompactionCheckpointRecord, TurnDriverHarness } from '../agent/harness';
+import { getAppConfig } from '../config';
 import type { AgentRunTracker } from './run_tracker';
 import type { ExecutionPlan } from './execution_plan';
 import {
@@ -376,7 +377,8 @@ const runTurnBatches = async (
       if (!autonomousMode || streamResult.outcome !== 'budget-exhausted') break;
 
       state.batchIndex++;
-      if (state.batchIndex >= Math.min(MAX_AUTONOMOUS_BATCHES, batch?.max ?? MAX_AUTONOMOUS_BATCHES)) {
+      const maxAutonomousBatches = getAppConfig().agent.maxAutonomousBatches ?? MAX_AUTONOMOUS_BATCHES;
+      if (state.batchIndex >= Math.min(maxAutonomousBatches, batch?.max ?? maxAutonomousBatches)) {
 
         break;
       }

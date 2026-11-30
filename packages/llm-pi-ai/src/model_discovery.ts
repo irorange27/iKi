@@ -1,4 +1,8 @@
-import { fetchModelsFromDev, getProviderConfig } from './factory';
+import {
+  fetchModelsFromDev,
+  getLlmRuntimeNetworkOptions,
+  getProviderConfig,
+} from './factory';
 import { getPiBuiltinProvider, listPiBuiltinModelIds } from './pi_catalog';
 import { fetchWithTimeout } from '@iki/llm/network/http';
 import { createLogger } from '@iki/core/logger';
@@ -6,7 +10,7 @@ import { createLogger } from '@iki/core/logger';
 const modelDiscoveryLogger = createLogger({ module: 'llm_model_discovery' });
 
 const CACHE_TTL_MS = 3600000;
-const LIVE_MODEL_LIST_TIMEOUT_MS = 8000;
+const DEFAULT_LIVE_MODEL_LIST_TIMEOUT_MS = 8000;
 
 const buildModelListUrls = (baseUrl: string, providerType?: string): string[] => {
   const trimmed = baseUrl.trim().replace(/\/+$/, '');
@@ -110,7 +114,12 @@ export const fetchLiveProviderModels = async (params: {
       const response = await fetchWithTimeout(
         url,
         { method: 'GET', headers },
-        { timeoutMs: LIVE_MODEL_LIST_TIMEOUT_MS, retries: 0 }
+        {
+          timeoutMs:
+            getLlmRuntimeNetworkOptions().modelDiscoveryTimeoutMs ??
+            DEFAULT_LIVE_MODEL_LIST_TIMEOUT_MS,
+          retries: 0,
+        }
       );
 
       if (!response.ok) continue;
