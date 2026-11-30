@@ -22,6 +22,8 @@ export default defineConfig({
       { find: '@iki/tools/', replacement: path.join(ROOT, 'packages/tools/src/') },
       { find: '@iki/tools', replacement: path.join(ROOT, 'packages/tools/src/index.ts') },
       { find: '@iki/harness/', replacement: path.join(ROOT, 'packages/harness/src/') },
+      { find: '@iki/im/', replacement: path.join(ROOT, 'packages/im/src/') },
+      { find: '@iki/im', replacement: path.join(ROOT, 'packages/im/src/index.ts') },
       { find: '@iki/theme/', replacement: path.join(ROOT, 'packages/theme/src/') },
       { find: '@iki/theme', replacement: path.join(ROOT, 'packages/theme/src/index.ts') },
     ],

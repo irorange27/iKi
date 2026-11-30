@@ -74,6 +74,12 @@
       ],
       "@iki/tools/*": [
         "./packages/tools/src/*"
+      ],
+      "@iki/im": [
+        "./packages/im/src/index.ts"
+      ],
+      "@iki/im/*": [
+        "./packages/im/src/*"
       ]
     },
     "typeRoots": [
@@ -93,6 +99,7 @@
     "packages/agent-loop/src/**/*",
     "packages/system-prompt/src/**/*",
     "packages/tools/src/**/*",
-    "packages/cli/src/**/*"
+    "packages/cli/src/**/*",
+    "packages/im/src/**/*"
   ]
 }

@@ -155,6 +155,22 @@ module.exports = {
       from: { path: '^packages/desktop' },
       to: { path: 'packages/harness/src/db/migration' },
     },
+    {
+      name: 'im-is-an-outer-shell',
+      comment: '@iki/im is a parallel outer shell; lower packages and desktop must never depend on it.',
+      severity: 'error',
+      from: {
+        path: '^packages/(core|theme|store|session|llm|llm-pi-ai|agent|agent-loop|system-prompt|tools|harness|desktop)/src',
+      },
+      to: { path: '^packages/im/' },
+    },
+    {
+      name: 'im-stays-pure',
+      comment: '@iki/im is pure Node/TS — no Electron/Vue/Vite or desktop shell imports.',
+      severity: 'error',
+      from: { path: '^packages/im' },
+      to: { path: '^packages/desktop/|node_modules/(electron|vue|@vitejs/|@vue/)' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

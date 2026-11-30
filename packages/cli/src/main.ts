@@ -12,6 +12,7 @@ import { getBuiltinToolNames, registerStandardTools, registerSwarmTool } from '@
 import { getMcpManager } from '@iki/harness/mcp';
 import { createSwarmManager } from '@iki/harness/swarm';
 import { createChatService, type ChatStreamTarget } from '@iki/harness/thread_session';
+import { runConnectPlatformCommand, runGatewayCommand } from './gateway_cli';
 import { createWorkspaceSelection, runInteractiveCli } from './interactive';
 import {
   bootstrapProvidersFromEnv,
@@ -29,11 +30,16 @@ type CliArgs = {
   setup: boolean;
   update: boolean;
   updateCheckOnly: boolean;
+  connectPlatform?: string;
+  connectOptions?: Record<string, string | boolean>;
+  noStart: boolean;
+  gateway: boolean;
   threadId?: string;
   continueLatest: boolean;
   providerType?: string;
   providerId?: string;
   model?: string;
+  personality?: string;
   workspace?: string;
   tools?: string[];
   mcpServerIds?: string[];
@@ -45,16 +51,22 @@ type CliArgs = {
   prompt: string;
 };
 
-const parseArgs = (argv: string[]): CliArgs => {
+const parseArgs = (rawArgv: string[]): CliArgs => {
+  const argv = rawArgv[0] === '--' ? rawArgv.slice(1) : rawArgv;
   let dataDir = process.env.IKI_DATA_DIR || path.join(os.homedir(), '.iki');
   let setup = false;
   let update = false;
   let updateCheckOnly = false;
+  let connectPlatform: string | undefined;
+  let connectOptions: Record<string, string | boolean> | undefined;
+  let noStart = false;
+  let gateway = false;
   let threadId: string | undefined;
   let continueLatest = false;
   let providerType: string | undefined;
   let providerId: string | undefined;
   let model: string | undefined;
+  let personality: string | undefined;
   let workspace: string | undefined;
   let tools: string[] | undefined;
   let mcpServerIds: string[] | undefined;
@@ -79,6 +91,8 @@ const parseArgs = (argv: string[]): CliArgs => {
       providerId = argv[++i];
     } else if (arg === '--model' && argv[i + 1]) {
       model = argv[++i];
+    } else if (arg === '--personality' && argv[i + 1]) {
+      personality = argv[++i];
     } else if ((arg === '--workspace' || arg === '-C') && argv[i + 1]) {
       workspace = path.resolve(argv[++i]);
     } else if (arg === '--tools' && argv[i + 1]) {
@@ -103,14 +117,30 @@ const parseArgs = (argv: string[]): CliArgs => {
       update = true;
     } else if (arg === '--check' && update) {
       updateCheckOnly = true;
+    } else if (positional.length === 0 && arg === 'connect') {
+      const next = argv[i + 1];
+      if (next && !next.startsWith('-')) {
+        connectPlatform = next.toLowerCase();
+        i++;
+      } else {
+        connectPlatform = 'feishu';
+      }
+    } else if (arg === '--lark' && connectPlatform) {
+      connectOptions = { ...(connectOptions ?? {}), lark: true };
+    } else if (arg === '--no-start' && connectPlatform) {
+      noStart = true;
+    } else if (positional.length === 0 && arg === 'gateway') {
+      gateway = true;
     } else if (arg === '-v' || arg === '--version') {
       console.log(`iki v${resolveCliVersion()}`);
       process.exit(0);
     } else if (arg === '-h' || arg === '--help') {
       console.log(
         'Usage: iki [options] [prompt]\n' +
-          '       iki setup            Interactive first-run provider setup wizard\n' +
-          '       iki update [--check] Check for or install the latest CLI version from npm\n' +
+          '       iki setup                  Interactive first-run provider setup wizard\n' +
+          '       iki connect feishu [--lark] One-click QR setup to create & link a Feishu/Lark bot\n' +
+          '       iki gateway                Start the local IM messaging gateway\n' +
+          '       iki update [--check]       Check for or install the latest CLI version from npm\n' +
           '  Run with no prompt in a terminal to start interactive mode.\n\n' +
           '  -i, --interactive        Start interactive REPL mode\n' +
           '  -p, --print              Run single turn and exit (auto-enabled with <prompt> or --json)\n' +
@@ -143,11 +173,16 @@ const parseArgs = (argv: string[]): CliArgs => {
     setup,
     update,
     updateCheckOnly,
+    ...(connectPlatform ? { connectPlatform } : {}),
+    ...(connectOptions ? { connectOptions } : {}),
+    noStart,
+    gateway,
     ...(threadId ? { threadId } : {}),
     continueLatest,
     ...(providerType ? { providerType } : {}),
     ...(providerId ? { providerId } : {}),
     ...(model ? { model } : {}),
+    ...(personality ? { personality } : {}),
     ...(workspace ? { workspace } : {}),
     ...(tools ? { tools } : {}),
     ...(mcpServerIds ? { mcpServerIds } : {}),
@@ -170,20 +205,34 @@ const readPipedStdin = (): string => {
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
-  const useInteractive = args.interactive === true || (!args.printOnly && !args.prompt && Boolean(process.stdin.isTTY));
+  const isSubcommand = Boolean(args.setup || args.update || args.connectPlatform || args.gateway);
+  const useInteractive =
+    !isSubcommand &&
+    (args.interactive === true || (!args.printOnly && !args.prompt && Boolean(process.stdin.isTTY)));
   const prompt =
     args.prompt ||
-    (!args.setup && !args.update && !useInteractive && !process.stdin.isTTY ? readPipedStdin() : '');
+    (!isSubcommand && !useInteractive && !process.stdin.isTTY ? readPipedStdin() : '');
 
-  if (!args.setup && !args.update && !useInteractive && !prompt) {
+  if (!isSubcommand && !useInteractive && !prompt) {
     console.error('Error: prompt is required in non-interactive mode. Run with --help, --interactive, or `iki setup`.');
     process.exit(1);
   }
 
   if (args.update) {
+    let registryUrl: string | undefined;
+    try {
+      setConsoleLoggingEnabled(false);
+      wirePlatformContext();
+      setPlatformInfo({ userDataPath: args.dataDir });
+      initializeDatabase();
+      registryUrl = getAppConfig().network.npmRegistryUrl;
+    } catch {
+      /* ignore config errors during explicit self-update */
+    }
     const code = await runCliUpdateCommand({
       dataDir: args.dataDir,
       checkOnly: args.updateCheckOnly,
+      ...(registryUrl ? { registryUrl } : {}),
     });
     process.exit(code);
   }
@@ -194,9 +243,11 @@ const main = async () => {
   initializeDatabase();
 
   if (useInteractive) {
+    const appCfg = getAppConfig();
     void scheduleBackgroundUpdateCheck({
       dataDir: args.dataDir,
-      enabled: getAppConfig().general.autoUpdate !== false,
+      enabled: appCfg.general.autoUpdate !== false,
+      ...(appCfg.network.npmRegistryUrl ? { registryUrl: appCfg.network.npmRegistryUrl } : {}),
     });
   }
 
@@ -220,6 +271,17 @@ const main = async () => {
       discoverModels: discoverWizardModels,
     });
     process.exit(saved ? 0 : 1);
+  }
+
+  let welcomeInstanceId: string | undefined;
+  if (args.connectPlatform) {
+    const created = await runConnectPlatformCommand({
+      platform: args.connectPlatform,
+      ...(args.connectOptions ? { options: args.connectOptions } : {}),
+    });
+    if (!created) process.exit(1);
+    if (args.noStart) process.exit(0);
+    welcomeInstanceId = created.instanceId;
   }
 
   registerStandardTools();
@@ -291,6 +353,25 @@ const main = async () => {
   const threadId = args.threadId ?? latestThread?.id ?? `cli_${randomUUID().slice(0, 8)}`;
 
   try {
+    if (args.gateway || args.connectPlatform) {
+      // Personal Agent gateway defaults to a clean Personal Home (`~/.iki/home`) rather than
+      // `process.cwd()` so IM chats are never polluted by whichever git repo launched the command.
+      const gatewayWorkspace = args.workspace ?? path.join(args.dataDir, 'home');
+      fs.mkdirSync(gatewayWorkspace, { recursive: true });
+      const code = await runGatewayCommand({
+        chat: chatService,
+        dataDir: args.dataDir,
+        providerType,
+        ...(providerId ? { providerId } : {}),
+        model,
+        workspace: gatewayWorkspace,
+        ...(args.personality ? { personality: args.personality } : {}),
+        ...(welcomeInstanceId ? { welcomeInstanceId } : {}),
+      });
+      await mcpManager.disconnectAll();
+      process.exit(code);
+    }
+
     if (useInteractive) {
       await runInteractiveCli({
         chatService,

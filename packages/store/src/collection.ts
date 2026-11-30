@@ -16,6 +16,7 @@ import path from 'node:path';
 
 let root = '';
 let defaultRootResolver: (() => string) | null = null;
+let atomicWriteSeq = 0;
 
 export const setStoreRoot = (dir: string): void => {
   root = dir;
@@ -59,8 +60,20 @@ export const readRows = <T>(name: string): T[] => {
 
 export const commitRows = <T>(name: string, rows: readonly T[]): void => {
   const file = fileOf(name);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(rows.slice()));
+  const dir = path.dirname(file);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmpFile = path.join(dir, `.${name}.${process.pid}.${++atomicWriteSeq}.tmp`);
+  try {
+    fs.writeFileSync(tmpFile, JSON.stringify(rows.slice()), 'utf8');
+    fs.renameSync(tmpFile, file);
+  } catch (error) {
+    try {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    } catch {
+      // Ignore cleanup failure; surface the original write error.
+    }
+    throw error;
+  }
 };
 
 /** Replace one record by a key, or append it. Returns the new collection. */

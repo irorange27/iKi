@@ -43,6 +43,7 @@ await build({
       workspaceAlias('agent-loop', 'agent-loop'),
       workspaceAlias('tools', 'tools'),
       workspaceAlias('harness', 'harness'),
+      workspaceAlias('im', 'im'),
     ],
     conditions: ['node', 'import', 'module', 'default'],
   },

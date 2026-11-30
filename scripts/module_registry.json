@@ -172,6 +172,15 @@
       "role": "Fullscreen pi-tui interactive REPL, live Swarm/Job watch views, and --print/--json CLI"
     },
     {
+      "id": "im",
+      "roots": [
+        "packages/im/src"
+      ],
+      "layer": "shell",
+      "role": "Decoupled IM platform gateway: identity linking, Capability-as-Data policy, access gate, session router, Feishu WS adapter, and ThreadMailbox bridge",
+      "notes": "Parallel outer shell (depcruise im-is-an-outer-shell): deleting this package leaves core, cli, and desktop unaffected."
+    },
+    {
       "id": "desktop/main",
       "roots": [
         "packages/desktop/src/main",

@@ -299,9 +299,15 @@ importers:
       '@iki/harness':
         specifier: workspace:*
         version: link:../harness
+      '@iki/im':
+        specifier: workspace:*
+        version: link:../im
       '@iki/store':
         specifier: workspace:*
         version: link:../store
+      '@iki/system-prompt':
+        specifier: workspace:*
+        version: link:../system-prompt
       '@iki/tools':
         specifier: workspace:*
         version: link:../tools
@@ -374,6 +380,21 @@ importers:
       '@iki/tools':
         specifier: workspace:*
         version: link:../tools
+
+  packages/im:
+    dependencies:
+      '@iki/core':
+        specifier: workspace:*
+        version: link:../core
+      '@iki/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@iki/store':
+        specifier: workspace:*
+        version: link:../store
+      '@iki/system-prompt':
+        specifier: workspace:*
+        version: link:../system-prompt
 
   packages/llm:
     dependencies:

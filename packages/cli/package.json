@@ -20,7 +20,9 @@
     "@earendil-works/pi-tui": "^1.6.0",
     "@iki/core": "workspace:*",
     "@iki/harness": "workspace:*",
+    "@iki/im": "workspace:*",
     "@iki/store": "workspace:*",
+    "@iki/system-prompt": "workspace:*",
     "@iki/tools": "workspace:*"
   }
 }
