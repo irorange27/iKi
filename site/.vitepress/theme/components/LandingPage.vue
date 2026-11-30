@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { ArrowRight, Check, Copy } from '@lucide/vue';
+import { withBase } from 'vitepress';
 import { computed, ref } from 'vue';
-import type { Locale } from '../data/types';
 import ArchitectureMap from './ArchitectureMap.vue';
 import InteractiveWorkbench from './InteractiveWorkbench.vue';
+import type { Locale } from './types';
 
 const props = defineProps<{
   locale: Locale;
 }>();
 
-const emit = defineEmits<{
-  navigate: [hash: string];
-}>();
+const docLink = (slug: string) =>
+  withBase(props.locale === 'zh' ? `/zh/docs/${slug}` : `/docs/${slug}`);
 
 const installMode = ref<'npm' | 'npx' | 'source'>('npm');
 const copied = ref(false);
@@ -37,59 +37,59 @@ const copyInstall = async () => {
 const copy = computed(() =>
   props.locale === 'zh'
     ? {
-        eyebrow: 'AGENT HARNESS · NODE 24 · TYPESCRIPT',
-        h1: '为 KV-Cache 纪律与可观测执行而生的 Agent Harness。',
-        lead: '将顶层工具冻结为 3 个核心原语，用 TypeScript MCP Code Mode + PTC 沙箱替代 Schema 轰炸，并在终端里实时看清每个 git-worktree Worker 与后台任务。',
-        ctaDocs: '阅读完整文档',
-        ctaCli: 'CLI 命令参考',
+        eyebrow: 'AI AGENT HARNESS · NODE 24 · TYPESCRIPT',
+        h1: '面向长会话与并行开发的开源 AI Agent 工具。',
+        lead: 'iKi 致力于保持提示词缓存稳定，将 MCP 工具运行于 TypeScript 代码沙箱中按需调用，并支持在终端内使用多个 git worktree 并行协作与实时查看进度。',
+        ctaDocs: '快速开始',
+        ctaUsage: '日常使用',
         ch1Num: '01',
-        ch1Title: 'KV-Cache 原生上下文布局',
+        ch1Title: '保持提示词缓存稳定',
         ch1Body:
-          '系统提示词与 3 个顶层工具（bash/pwsh、job、ptc）跨轮次字节冻结；工作区、技能与 MCP 变更以锚定在 user 消息前的 <system_reminder> 增量注入，绝不篡改已缓存前缀。',
+          '系统提示词与顶层内置工具（bash/pwsh、job、ptc）在会话期间保持固定；工作区、Skill 或 MCP 发生变更时，仅在当前轮次追加简短说明，避免破坏历史前缀缓存。',
         ch2Num: '02',
-        ch2Title: 'MCP Code Mode + TypeScript PTC 沙箱',
+        ch2Title: '轻量 MCP 接入与 TypeScript 代码沙箱',
         ch2Body:
-          '不再每轮塞入几十个原始 JSON Schema。iKi 将 MCP 工具编译为紧凑的 TypeScript 声明，按 L0 摘要 → L1 mcp.describe() → L2 node:vm 沙箱脚本渐进披露，一轮内 Promise.all 并发聚合结果。',
+          'MCP 接入与代码沙箱（PTC）各自独立又紧密配合：接入像 Zotero MCP（35 个工具、原始 JSON Schema 约 29 KB）这类外部服务时，代码模式仅注入约 360 字符索引，按需查询 TS 声明并在 Node 24 沙箱中并发编排与本地过滤；也可随时切换回直连模式。',
         ch3Num: '03',
-        ch3Title: '实时可观测的多 Agent Swarm 与后台任务',
+        ch3Title: '多 Agent 并行协作与后台任务',
         ch3Body:
-          '按需拉起 git worktree 隔离的并行 Worker，协调者用强模型、Worker 用快模型；通过底部实时活动条与 Ctrl+W / Ctrl+J 全屏看板，随时追踪工具流、共享消息板与持久化后台日志。',
-        archTitle: '严格单向依赖的 13 包 Monorepo',
-        archSub: '点击任意模块查看其职责与允许依赖方向，每次提交均由 dependency-cruiser 与 knip 校验。',
-        nextTitle: '从文档开始深入了解',
+          '可将复杂任务拆分为多个运行在独立 git worktree 中的并行 Worker，并按角色选用不同模型。终端状态栏实时展示执行进度与日志，长耗时命令自动转入后台执行。',
+        archTitle: '清晰分层的 13 包 Monorepo',
+        archSub: '点击任意包查看其职责与允许的向下依赖，每次提交检查均通过 dependency-cruiser 与 knip 自动验证。',
+        nextTitle: '阅读文档',
         nextItems: [
-          { slug: 'getting-started', title: '快速开始与零配置引导', desc: '安装、环境变量自动识别、iki setup 与自更新。' },
-          { slug: 'cli-reference', title: '完整 CLI 与斜杠命令参考', desc: '全部启动参数、快捷键与 /mcp /swarm /jobs 命令。' },
-          { slug: 'mcp-code-mode', title: 'MCP Code Mode 与 PTC 指南', desc: 'L0/L1/L2 渐进披露、.d.ts 编译与 mcp.json 导入。' },
-          { slug: 'swarm-and-jobs', title: 'Swarm 编排与持久化任务', desc: 'worktree 隔离、角色模型路由与实时监控视图。' },
+          { slug: 'getting-started', title: '快速开始', desc: '安装、模型服务商配置（环境变量或 iki setup）与版本更新。' },
+          { slug: 'mcp', title: 'MCP 接入', desc: '以 Zotero MCP（35 工具）为例，演示注册、代码模式与直连模式切换。' },
+          { slug: 'code-sandbox', title: 'TypeScript 代码沙箱', desc: '独立的 Node 24 沙箱，支持单轮编排内置工具与外部 MCP 服务。' },
+          { slug: 'swarm-and-jobs', title: '多 Agent 协作与后台任务', desc: 'git worktree 隔离、实时进度查看与长耗时命令自动转后台。' },
         ],
       }
     : {
-        eyebrow: 'AGENT HARNESS · NODE 24 · TYPESCRIPT',
-        h1: 'An agent harness built for KV-cache discipline, not context bloat.',
-        lead: 'Freeze the top-level tool surface to 3 core primitives, replace raw MCP JSON Schema dumps with TypeScript Code Mode in a PTC sandbox, and watch git-worktree workers live in your terminal.',
-        ctaDocs: 'Read the Docs',
-        ctaCli: 'CLI Reference',
+        eyebrow: 'AI AGENT HARNESS · NODE 24 · TYPESCRIPT',
+        h1: 'An open-source agent harness that respects your prompt cache.',
+        lead: 'Keep top-level tools small, call MCP servers from a lightweight Node 24 TypeScript sandbox instead of dumping huge JSON Schemas, and run parallel git-worktree agents right inside your terminal.',
+        ctaDocs: 'Get Started',
+        ctaUsage: 'Everyday Usage',
         ch1Num: '01',
-        ch1Title: 'KV-Cache-First Context Layout',
+        ch1Title: 'Built to Keep Prompt Caches Warm',
         ch1Body:
-          'The static system prompt and 3 top-level core tools (bash/pwsh, job, ptc) stay byte-identical across turns. Dynamic workspace, skill, and MCP updates land as anchored <system_reminder> deltas without invalidating earlier cache prefixes.',
+          'The system prompt and the 3 built-in tools (bash/pwsh, job, ptc) stay fixed across turns. When workspace state, skills, or MCP servers change, iKi appends a short note to the latest turn instead of editing earlier history.',
         ch2Num: '02',
-        ch2Title: 'MCP Code Mode + TypeScript PTC Sandbox',
+        ch2Title: 'Lightweight MCP & Independent Code Sandbox',
         ch2Body:
-          'Stop dumping 50 raw JSON Schemas into every request. iKi compiles MCP tools into compact TypeScript declarations — disclosed progressively from a 748-char L0 index to on-demand mcp.describe() and 1-turn Promise.all execution inside a zero-dep Node 24 node:vm sandbox.',
+          'MCP integration and the TypeScript sandbox (PTC) are distinct capabilities that compose cleanly. Connecting a 35-tool server like Zotero MCP (~29 KB raw JSON Schema) adds only a ~360-char summary in Code Mode, with on-demand TypeScript types and batched execution in Node 24—or switch to Direct Mode anytime.',
         ch3Num: '03',
-        ch3Title: 'Live-Observable Swarm & Durable Jobs',
+        ch3Title: 'Parallel Agents & Background Jobs',
         ch3Body:
-          'Run parallel workers inside isolated git worktrees with role-based model routing (frontier coordinator + fast workers). Track live tool calls, shared board deltas, and timeout-promoted background jobs with Ctrl+W and Ctrl+J.',
-        archTitle: 'A 13-Package Monorepo With Hard Boundaries',
-        archSub: 'Click any package to inspect its scope and allowed one-way dependencies, enforced by dependency-cruiser and knip.',
-        nextTitle: 'Explore the Documentation',
+          'Split larger tasks across parallel workers in isolated git worktrees, using a stronger coordinator and faster workers. A live status strip shows what every worker and background command is doing so you are never waiting in the dark.',
+        archTitle: 'A 13-Package Monorepo With Clear Layers',
+        archSub: 'Click any package to see what it owns and what it can depend on—checked automatically with dependency-cruiser and knip.',
+        nextTitle: 'Explore the Docs',
         nextItems: [
-          { slug: 'getting-started', title: 'Getting Started & Onboarding', desc: 'Install, zero-config env auto-detection, iki setup, and self-update.' },
-          { slug: 'cli-reference', title: 'CLI Flags, Shortcuts & Commands', desc: 'Full reference for flags, keybindings, and /mcp, /swarm, /jobs.' },
-          { slug: 'mcp-code-mode', title: 'MCP Code Mode & PTC Sandbox', desc: 'L0/L1/L2 progressive disclosure, .d.ts compilation, and mcp.json import.' },
-          { slug: 'swarm-and-jobs', title: 'Multi-Agent Swarm & Durable Jobs', desc: 'Worktree isolation, role-based models, and live watch overlays.' },
+          { slug: 'getting-started', title: 'Getting Started', desc: 'Install iKi, connect a model provider, and keep the CLI up to date.' },
+          { slug: 'mcp', title: 'MCP Integration', desc: 'Walkthrough with Zotero MCP (35 tools), mcp.json import, and Code vs. Direct Mode.' },
+          { slug: 'code-sandbox', title: 'TypeScript Code Sandbox', desc: 'Independent Node 24 sandbox for orchestrating built-in tools and MCP servers.' },
+          { slug: 'swarm-and-jobs', title: 'Multi-Agent Swarm & Jobs', desc: 'Worktree isolation, live progress views, and long-running background shell jobs.' },
         ],
       }
 );
@@ -97,10 +97,10 @@ const copy = computed(() =>
 
 <template>
   <div>
-    <!-- Asymmetric Hero Band -->
+    <!-- Hero Band -->
     <section class="drafting-surface border-b border-[var(--border)]">
       <div class="mx-auto grid max-w-[1220px] items-start gap-10 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:gap-12 lg:py-20">
-        <!-- Left editorial thesis -->
+        <!-- Left thesis -->
         <div class="reveal lg:col-span-5">
           <div class="font-mono text-[11.5px] font-medium tracking-wider text-[var(--accent)]">
             {{ copy.eyebrow }}
@@ -156,31 +156,29 @@ const copy = computed(() =>
           <!-- Primary & secondary actions -->
           <div class="mt-6 flex flex-wrap items-center gap-3">
             <a
-              href="#/docs/getting-started"
+              :href="docLink('getting-started')"
               class="inline-flex items-center gap-2 rounded-md bg-[var(--accent)] px-4 py-2.5 text-[14px] font-semibold text-[var(--accent-ink)] no-underline transition-colors hover:bg-[var(--accent-strong)]"
-              @click.prevent="emit('navigate', '#/docs/getting-started')"
             >
               <span>{{ copy.ctaDocs }}</span>
               <ArrowRight class="h-4 w-4" />
             </a>
             <a
-              href="#/docs/cli-reference"
+              :href="docLink('usage')"
               class="inline-flex items-center gap-2 rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-[14px] font-medium text-[var(--fg)] no-underline transition-colors hover:bg-[var(--bg-subtle)]"
-              @click.prevent="emit('navigate', '#/docs/cli-reference')"
             >
-              {{ copy.ctaCli }}
+              {{ copy.ctaUsage }}
             </a>
           </div>
         </div>
 
-        <!-- Right interactive workbench -->
+        <!-- Right interactive demo -->
         <div class="reveal reveal-delay-1 lg:col-span-7">
           <InteractiveWorkbench :locale="locale" />
         </div>
       </div>
     </section>
 
-    <!-- Chapter 01: KV-Cache Discipline (Asymmetric 5/7) -->
+    <!-- Chapter 01: Context & Caching -->
     <section class="border-b border-[var(--border)]">
       <div class="mx-auto grid max-w-[1220px] gap-10 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-24">
         <div class="lg:col-span-5">
@@ -192,11 +190,10 @@ const copy = computed(() =>
             {{ copy.ch1Body }}
           </p>
           <a
-            href="#/docs/kv-cache-and-context"
+            :href="docLink('context-and-cache')"
             class="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] no-underline hover:underline"
-            @click.prevent="emit('navigate', '#/docs/kv-cache-and-context')"
           >
-            <span>{{ locale === 'zh' ? '查看 KV-Cache 不变量文档' : 'Read KV-Cache invariants' }}</span>
+            <span>{{ locale === 'zh' ? '了解上下文与缓存设计' : 'Read about context & caching' }}</span>
             <ArrowRight class="h-3.5 w-3.5" />
           </a>
         </div>
@@ -207,10 +204,10 @@ const copy = computed(() =>
               <thead>
                 <tr class="border-b border-[var(--border)] bg-[var(--bg-subtle)]">
                   <th class="px-4 py-3 font-mono text-[11.5px] uppercase tracking-wider text-[var(--fg-faint)]">
-                    {{ locale === 'zh' ? '维度' : 'Dimension' }}
+                    {{ locale === 'zh' ? '对比项' : 'Area' }}
                   </th>
                   <th class="px-4 py-3 font-mono text-[11.5px] uppercase tracking-wider text-[var(--fg-faint)]">
-                    {{ locale === 'zh' ? '常见 Agent / 原生 MCP' : 'Typical Agent / Raw MCP' }}
+                    {{ locale === 'zh' ? '常见做法' : 'Typical Setup' }}
                   </th>
                   <th class="px-4 py-3 font-mono text-[11.5px] uppercase tracking-wider text-[var(--accent)]">
                     iKi
@@ -220,46 +217,46 @@ const copy = computed(() =>
               <tbody class="divide-y divide-[var(--border)]">
                 <tr>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? 'MCP 上下文占用' : 'MCP Context Cost' }}
+                    {{ locale === 'zh' ? 'MCP 上下文开销' : 'MCP Context Cost' }}
                   </td>
                   <td class="px-4 py-3.5 text-[var(--fg-muted)]">
-                    {{ locale === 'zh' ? '每轮注入全部 JSON Schema' : 'Full JSON Schema sent every turn' }}
+                    {{ locale === 'zh' ? '每轮请求注入全部工具的完整 JSON Schema' : 'Full JSON Schema sent on every turn' }}
                   </td>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? '紧凑 TS 签名 + 增量锚定（10 工具仅 748 字符）' : 'Compact TS signatures + anchored delta (748 chars / 10 tools)' }}
+                    {{ locale === 'zh' ? '精简索引 + 按需声明（如 Zotero 35 工具：29 KB → 约 360 字符）' : 'Compact index + on-demand types (e.g. Zotero 35 tools: 29 KB → ~360 chars)' }}
                   </td>
                 </tr>
                 <tr>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? '多工具编排' : 'Multi-Tool Chaining' }}
+                    {{ locale === 'zh' ? '多工具协作调用' : 'Calling Multiple Tools' }}
                   </td>
                   <td class="px-4 py-3.5 text-[var(--fg-muted)]">
-                    {{ locale === 'zh' ? '每轮串行调 1 个工具，大响应污染历史' : 'Sequential round-trips; raw outputs bloat history' }}
+                    {{ locale === 'zh' ? '逐轮串行调用，冗余原始输出持续累积' : 'One round-trip per call; noisy outputs pile up' }}
                   </td>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? 'ptc 沙箱 Promise.all 并发 + 脚本本地过滤' : 'ptc sandbox Promise.all + local filtering in 1 turn' }}
+                    {{ locale === 'zh' ? '沙箱内 Promise.all 并发，本地过滤后单轮返回' : 'Promise.all in the sandbox, filtered locally in 1 turn' }}
                   </td>
                 </tr>
                 <tr>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? '前缀缓存稳定' : 'Prefix Stability' }}
+                    {{ locale === 'zh' ? '提示词缓存命中' : 'Prompt Cache Hits' }}
                   </td>
                   <td class="px-4 py-3.5 text-[var(--fg-muted)]">
-                    {{ locale === 'zh' ? '动态时间戳/变化工具列表击穿缓存' : 'Mutating prompts & tool arrays bust cache' }}
+                    {{ locale === 'zh' ? '动态时间戳或工具列表变更导致缓存失效' : 'Dynamic timestamps or changing tools bust the cache' }}
                   </td>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? '静态 systemPrompt + 冻结 3 工具 + sessionId 亲和' : 'Frozen systemPrompt + 3 static tools + sessionId affinity' }}
+                    {{ locale === 'zh' ? '固定系统提示词与顶层工具，变更按轮次追加' : 'Fixed system prompt & tools; changes append forward' }}
                   </td>
                 </tr>
                 <tr>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? '多 Agent 观测' : 'Swarm Visibility' }}
+                    {{ locale === 'zh' ? '多 Agent 进度观测' : 'Parallel Progress' }}
                   </td>
                   <td class="px-4 py-3.5 text-[var(--fg-muted)]">
-                    {{ locale === 'zh' ? '黑盒等待或手工切 tmux' : 'Opaque subagents or manual tmux panes' }}
+                    {{ locale === 'zh' ? '缺少过程反馈，或需手动切换多个终端窗口' : 'Wait blindly or juggle tmux panes by hand' }}
                   </td>
                   <td class="px-4 py-3.5 font-medium text-[var(--fg)]">
-                    {{ locale === 'zh' ? 'git worktree 隔离 + 实时活动条 + Ctrl+W/J 看板' : 'git worktree isolation + live strip + Ctrl+W / Ctrl+J views' }}
+                    {{ locale === 'zh' ? 'git worktree 隔离 + 实时状态栏与日志视图' : 'git worktree isolation + live status bar and log viewer' }}
                   </td>
                 </tr>
               </tbody>
@@ -269,38 +266,44 @@ const copy = computed(() =>
       </div>
     </section>
 
-    <!-- Chapter 02: MCP Code Mode (Reversed Asymmetric 7/5) -->
+    <!-- Chapter 02: MCP & Code Sandbox -->
     <section class="border-b border-[var(--border)] bg-[var(--bg-subtle)]">
       <div class="mx-auto grid max-w-[1220px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-24">
         <div class="order-2 lg:order-1 lg:col-span-7">
           <div class="grid gap-3 sm:grid-cols-3">
             <div class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">L0 · INDEX</div>
+              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                {{ locale === 'zh' ? '01 · 精简清单' : '01 · SUMMARY' }}
+              </div>
               <p class="mt-2 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
                 {{
                   locale === 'zh'
-                    ? '小服务内联单行 TS 签名；大服务仅列出工具名 + describe 提示。未变更轮次 0 重复。'
-                    : 'Compact inline TS signatures for small servers; name index + describe hint for large ones. Zero repeat on unchanged turns.'
+                    ? '小型服务附带单行签名，大型服务仅列出工具名称；状态未变更时不重复注入。'
+                    : 'Compact signatures for small servers, tool names for large ones—never repeated unless something changes.'
                 }}
               </p>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">L1 · .D.TS</div>
+              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                {{ locale === 'zh' ? '02 · 按需声明' : '02 · ON-DEMAND TYPES' }}
+              </div>
               <p class="mt-2 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
                 {{
                   locale === 'zh'
-                    ? '按需调用 mcp.describe(server) 或 /mcp dts，实时将 JSON Schema 编译为标准 TypeScript 命名空间。'
-                    : 'Inspect declare namespace mcp.<server> on demand via mcp.describe() or /mcp dts — 5–10× denser than raw JSON Schema.'
+                    ? '需要特定服务时调用 mcp.describe() 获取 TypeScript 声明，远比原始 JSON Schema 紧凑。'
+                    : 'Call mcp.describe() when a server is actually needed to get clean TypeScript declarations instead of verbose JSON Schema.'
                 }}
               </p>
             </div>
             <div class="rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-4">
-              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">L2 · PTC VM</div>
+              <div class="font-mono text-[11px] font-semibold text-[var(--accent)]">
+                {{ locale === 'zh' ? '03 · 沙箱执行' : '03 · SANDBOX' }}
+              </div>
               <p class="mt-2 text-[13.5px] leading-relaxed text-[var(--fg-muted)]">
                 {{
                   locale === 'zh'
-                    ? '基于 Node 24 原生 stripTypeScriptTypes + node:vm 隔离执行，自动归一化返回 { content, text, data? }。'
-                    : 'Isolated node:vm sandbox using Node 24 native stripTypeScriptTypes with normalized { content, text, data? } returns.'
+                    ? '在隔离的 Node 24 沙箱中执行 TypeScript 代码并发调用工具，本地过滤后仅返回所需结果。'
+                    : 'Run TypeScript inside an isolated Node 24 VM to batch calls and return only the cleaned result.'
                 }}
               </p>
             </div>
@@ -315,19 +318,27 @@ const copy = computed(() =>
           <p class="mt-4 text-[15.5px] leading-[1.7] text-[var(--fg-muted)]">
             {{ copy.ch2Body }}
           </p>
-          <a
-            href="#/docs/mcp-code-mode"
-            class="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] no-underline hover:underline"
-            @click.prevent="emit('navigate', '#/docs/mcp-code-mode')"
-          >
-            <span>{{ locale === 'zh' ? '深入 MCP Code Mode 与 PTC' : 'Explore MCP Code Mode' }}</span>
-            <ArrowRight class="h-3.5 w-3.5" />
-          </a>
+          <div class="mt-5 flex flex-wrap items-center gap-5">
+            <a
+              :href="docLink('mcp')"
+              class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] no-underline hover:underline"
+            >
+              <span>{{ locale === 'zh' ? '查看 MCP 接入文档' : 'Read MCP docs' }}</span>
+              <ArrowRight class="h-3.5 w-3.5" />
+            </a>
+            <a
+              :href="docLink('code-sandbox')"
+              class="inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] no-underline hover:underline"
+            >
+              <span>{{ locale === 'zh' ? '查看代码沙箱文档' : 'Read Code Sandbox docs' }}</span>
+              <ArrowRight class="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Chapter 03: Swarm & Durable Jobs (Asymmetric 5/7) -->
+    <!-- Chapter 03: Swarm & Background Jobs -->
     <section class="border-b border-[var(--border)]">
       <div class="mx-auto grid max-w-[1220px] items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-12 lg:py-24">
         <div class="lg:col-span-5">
@@ -339,11 +350,10 @@ const copy = computed(() =>
             {{ copy.ch3Body }}
           </p>
           <a
-            href="#/docs/swarm-and-jobs"
+            :href="docLink('swarm-and-jobs')"
             class="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[var(--accent)] no-underline hover:underline"
-            @click.prevent="emit('navigate', '#/docs/swarm-and-jobs')"
           >
-            <span>{{ locale === 'zh' ? '阅读 Swarm 与后台任务指南' : 'Read Swarm & Jobs guide' }}</span>
+            <span>{{ locale === 'zh' ? '查看多 Agent 协作与后台任务' : 'Read Swarm & Jobs docs' }}</span>
             <ArrowRight class="h-3.5 w-3.5" />
           </a>
         </div>
@@ -354,37 +364,41 @@ const copy = computed(() =>
               <div>
                 <div class="font-mono text-[13px] font-semibold text-[var(--fg)]">workspace: "share" (git worktree)</div>
                 <div class="mt-0.5 text-[13.5px] text-[var(--fg-muted)]">
-                  {{ locale === 'zh' ? '共享底层 .git 对象库、独立分支与工作目录，并行修改互不踩踏。' : 'Shared .git object store with an isolated branch and working copy per worker.' }}
+                  {{ locale === 'zh' ? '各编码 Worker 拥有独立分支与工作目录并共享 .git 对象库，并行修改互不冲突。' : 'Each coding worker gets its own branch and working directory while sharing .git objects.' }}
                 </div>
               </div>
               <span class="shrink-0 rounded-full bg-[var(--ok-soft)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[var(--ok)]">
-                {{ locale === 'zh' ? '默认写隔离' : 'default for writers' }}
+                {{ locale === 'zh' ? '并行隔离' : 'parallel edits' }}
               </span>
             </div>
             <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
               <div>
-                <div class="font-mono text-[13px] font-semibold text-[var(--fg)]">Ctrl+W · Live Swarm Watch</div>
+                <div class="font-mono text-[13px] font-semibold text-[var(--fg)]">
+                  {{ locale === 'zh' ? '实时查看 Worker 与共享消息板' : 'Live Worker & Board View' }}
+                </div>
                 <div class="mt-0.5 text-[13.5px] text-[var(--fg-muted)]">
-                  {{ locale === 'zh' ? '随时切换查看每个 Worker 的实时工具调用、思考流与共享消息板增量。' : 'Switch into any worker live stream or the shared message board without leaving the TUI.' }}
+                  {{ locale === 'zh' ? '无需离开当前终端，随时切换查看任意 Worker 的工具输出流与共享消息板。' : 'Inspect any worker stream or the shared message board without leaving the terminal.' }}
                 </div>
               </div>
-              <kbd class="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--fg)]">Ctrl+W</kbd>
+              <span class="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--fg)]">/swarm watch</span>
             </div>
             <div class="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
               <div>
-                <div class="font-mono text-[13px] font-semibold text-[var(--fg)]">Ctrl+J / Ctrl+K · Durable Background Jobs</div>
+                <div class="font-mono text-[13px] font-semibold text-[var(--fg)]">
+                  {{ locale === 'zh' ? '长耗时命令自动转后台' : 'Auto-Background Long Commands' }}
+                </div>
                 <div class="mt-0.5 text-[13.5px] text-[var(--fg-muted)]">
-                  {{ locale === 'zh' ? '超时自动转后台持久化运行，支持实时 tail 日志与一键终止进程组。' : 'Long-running commands auto-promote on timeout with live log tailing and process-group kill.' }}
+                  {{ locale === 'zh' ? '构建或测试命令超时后自动转入后台执行，支持实时日志追踪与进程组终止。' : 'Slow builds and test runs move to the background on timeout with live logs and instant kill.' }}
                 </div>
               </div>
-              <kbd class="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--fg)]">Ctrl+J</kbd>
+              <span class="shrink-0 rounded border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--fg)]">/jobs</span>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Architecture Blueprint Band -->
+    <!-- Architecture Map Band -->
     <section class="border-b border-[var(--border)] bg-[var(--bg-subtle)]">
       <div class="mx-auto max-w-[1220px] px-5 py-16 sm:px-8 lg:py-24">
         <div class="mb-8 max-w-[64ch]">
@@ -409,9 +423,8 @@ const copy = computed(() =>
           <a
             v-for="item in copy.nextItems"
             :key="item.slug"
-            :href="`#/docs/${item.slug}`"
+            :href="docLink(item.slug)"
             class="group flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--bg-elevated)] p-5 no-underline transition-colors hover:border-[var(--accent)]"
-            @click.prevent="emit('navigate', `#/docs/${item.slug}`)"
           >
             <div>
               <div class="font-display text-[15.5px] font-semibold text-[var(--fg)] group-hover:text-[var(--accent)]">

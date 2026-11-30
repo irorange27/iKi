@@ -1,0 +1,56 @@
+---
+title: 快速开始
+description: 安装 iKi、配置模型服务商并启动会话。
+---
+
+# 快速开始
+
+iKi 需要 **Node.js 24+**（代码沙箱依赖 Node 24 内置的 TypeScript 类型擦除能力）。发布版 CLI 包 `@irorange27/iki` 打包为单文件可执行包，无额外运行时依赖。
+
+## 安装 {#install}
+
+::: code-group
+
+```bash [npm / npx]
+# 全局安装
+npm install -g @irorange27/iki
+iki
+
+# 或直接运行，无需全局安装
+npx @irorange27/iki
+```
+
+```bash [从源码运行]
+git clone https://github.com/irorange27/iKi.git
+cd iKi
+corepack enable && pnpm install --frozen-lockfile
+pnpm cli        # 启动终端界面
+pnpm cli:pack   # 构建独立的 @irorange27/iki 安装包
+```
+
+:::
+
+## 配置模型 {#setup}
+
+iKi 底层基于 `@earendil-works/pi-ai`，支持 40 余家模型服务商及 1,600 多个内置模型（涵盖 Anthropic、OpenAI、Gemini、Vertex、Bedrock、Azure、Mistral、DeepSeek、Moonshot、OpenRouter 等），同时支持自定义 OpenAI 或 Anthropic 兼容网关。
+
+可通过以下两种方式完成配置：
+
+1. **自动读取环境变量**：当 `~/.iki/models.toml` 中尚未启用任何服务商时，iKi 启动时会自动检测常见环境变量（如 `ANTHROPIC_API_KEY`、`OPENAI_API_KEY`、`GEMINI_API_KEY`、`DEEPSEEK_API_KEY`、`OPENROUTER_API_KEY`、`IKI_BASE_URL` 等），且不会覆盖已有配置。
+2. **通过交互向导配置**：未设置环境变量，或需要新增与管理多个服务商时，可执行：
+
+```bash
+iki setup
+```
+
+在配置向导中，可按序号选择常用服务商、直接输入任意 `pi-ai` 服务商 ID（如 `groq`、`mistral`、`amazon-bedrock`），或输入 `all` 浏览完整列表。配置结果将保存至 `~/.iki/models.toml`。
+
+## 版本更新 {#updates}
+
+```bash
+iki --version        # 查看当前版本
+iki update --check   # 检查 npm 上是否存在新版本
+iki update           # 使用当前包管理器升级至最新版本
+```
+
+交互模式下，iKi 每 12 小时会在后台静默检查一次更新（缓存保存于 `~/.iki/state/cli_update_check.json`），不影响启动速度。如需关闭，可设置环境变量 `IKI_NO_UPDATE_CHECK=1`，或在 `~/.iki/settings.toml` 中配置 `[general].autoUpdate = false`。

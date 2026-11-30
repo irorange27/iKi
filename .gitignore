@@ -1,6 +1,7 @@
 dist/
 
-docs/
+/docs/
+site/.vitepress/cache/
 dataset/
 
 benchmark-runs/

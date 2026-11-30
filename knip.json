@@ -25,11 +25,12 @@
     ".": {
       "entry": [
         "scripts/**/*.{mjs,cjs,ts}",
-        "site/src/main.ts"
+        "site/.vitepress/config.mts",
+        "site/.vitepress/theme/index.ts"
       ],
       "project": [
         "scripts/**/*.{mjs,cjs,ts}",
-        "site/src/**/*.{ts,vue}"
+        "site/.vitepress/**/*.{ts,mts,vue}"
       ]
     },
     "packages/harness": {
@@ -67,6 +68,7 @@
   },
   "ignore": [
     "site/dist/**",
+    "site/.vitepress/cache/**",
     "packages/cli/dist/**",
     "packages/desktop/.vite/**",
     "packages/desktop/out/**",

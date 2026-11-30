@@ -15,6 +15,7 @@ export default tseslint.config(
       'out/**',
       'node_modules/**',
       '**/dist/**',
+      'site/.vitepress/cache/**',
       'packages/desktop/.vite/**',
       'packages/desktop/out/**',
     ],

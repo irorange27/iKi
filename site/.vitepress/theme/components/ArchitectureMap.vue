@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import type { Locale } from '../data/types';
+import type { Locale } from './types';
 
 defineProps<{
   locale: Locale;
@@ -18,8 +18,8 @@ const packages: PkgInfo[] = [
     id: '@iki/cli',
     layer: 'shell',
     role: {
-      en: 'Fullscreen pi-tui REPL, live Swarm/Jobs watch views, zero-config onboarding, self-update, and standalone zero-dep npm bundle (@irorange27/iki).',
-      zh: '基于 pi-tui 的全屏终端 TUI、实时 Swarm/Jobs 看板、零配置引导、自更新与零依赖独立 npm 包（@irorange27/iki）。',
+      en: 'Terminal UI (pi-tui), interactive Swarm/Jobs views, setup wizard, updater, and standalone npm bundle (@irorange27/iki).',
+      zh: '终端界面（pi-tui）、Swarm/后台任务查看器、配置向导、自更新以及独立的 npm 包（@irorange27/iki）。',
     },
     deps: ['@iki/harness', '@iki/tools', '@iki/store', '@iki/core'],
   },
@@ -27,8 +27,8 @@ const packages: PkgInfo[] = [
     id: '@iki/desktop',
     layer: 'shell',
     role: {
-      en: 'Thin macOS Electron + Vue 3 shell (main / preload / renderer) sharing the exact same harness runtime and session files.',
-      zh: '薄壳 macOS Electron + Vue 3 桌面端，与 CLI 共享同一套 Harness 运行时与本地会话日志。',
+      en: 'macOS Electron + Vue 3 desktop app sharing the same harness runtime and local session files as the CLI.',
+      zh: 'macOS Electron + Vue 3 桌面端，和 CLI 共用同一套运行时和本地会话记录。',
     },
     deps: ['@iki/harness', '@iki/theme', '@iki/core'],
   },
@@ -36,8 +36,8 @@ const packages: PkgInfo[] = [
     id: '@iki/harness',
     layer: 'composition',
     role: {
-      en: 'Composition root: thread_session, turn_prep, MCP Code Mode manager & delta anchors, git-worktree Swarm coordinator, and host tool wiring.',
-      zh: '组合根：负责 thread_session、turn_prep、MCP Code Mode 管理与增量锚定、git-worktree Swarm 协调器及宿主工具注入。',
+      en: 'Core orchestration: session management, turn preparation, MCP Code Mode manager, git-worktree Swarm coordinator, and tool wiring.',
+      zh: '核心编排层：负责会话管理、请求上下文准备、MCP 代码模式调度、git worktree 多 Agent 协调及工具装配。',
     },
     deps: ['@iki/tools', '@iki/agent-loop', '@iki/llm-pi-ai', '@iki/system-prompt', '@iki/session', '@iki/store'],
   },
@@ -45,8 +45,8 @@ const packages: PkgInfo[] = [
     id: '@iki/tools',
     layer: 'runtime',
     role: {
-      en: 'Pluggable built-in tools: OS-split bash/pwsh + durable background job manager, TypeScript PTC node:vm sandbox + .d.ts compiler, and swarm board tool.',
-      zh: '可插拔内置工具：分 OS 的 bash/pwsh + 持久化后台 job、TypeScript PTC 沙箱与 .d.ts 编译器、Swarm 消息板工具。',
+      en: 'Built-in tools: bash/pwsh + background job runner, Node 24 TypeScript sandbox (ptc) + .d.ts generator, and Swarm board tool.',
+      zh: '内置工具实现：bash/pwsh 和后台任务管理、Node 24 TypeScript 沙箱（ptc）与类型生成，以及 Swarm 消息板工具。',
     },
     deps: ['@iki/agent', '@iki/core'],
   },
@@ -54,8 +54,8 @@ const packages: PkgInfo[] = [
     id: '@iki/agent-loop',
     layer: 'runtime',
     role: {
-      en: 'Pure multi-step tool-calling loop with step budgets, cancellation propagation, and hooks.',
-      zh: '纯函数式多步工具调用循环，处理步数预算、取消信号透传与生命周期钩子。',
+      en: 'Pure multi-step tool-calling loop with step limits, cancellation, and lifecycle hooks.',
+      zh: '纯函数式的多步工具调用循环，负责步数限制、取消信号和钩子回调。',
     },
     deps: ['@iki/agent', '@iki/llm'],
   },
@@ -63,8 +63,8 @@ const packages: PkgInfo[] = [
     id: '@iki/llm-pi-ai',
     layer: 'runtime',
     role: {
-      en: '@earendil-works/pi-ai provider adapter, live endpoint model discovery, sessionId affinity, and prompt-cache retention hints.',
-      zh: '@earendil-works/pi-ai 适配层、实时模型发现、sessionId 亲和与 Prompt Cache 保持策略。',
+      en: 'Provider adapter on top of @earendil-works/pi-ai, model discovery, sessionId forwarding, and cache hints.',
+      zh: '基于 @earendil-works/pi-ai 的模型适配层，处理服务商接入、模型列表拉取和缓存参数。',
     },
     deps: ['@iki/llm', '@iki/store', '@iki/system-prompt', '@iki/core'],
   },
@@ -72,8 +72,8 @@ const packages: PkgInfo[] = [
     id: '@iki/system-prompt',
     layer: 'runtime',
     role: {
-      en: 'Deterministic static system prompt slots (persona → planPrompt → extraPrompt → transcriptSystem) and anchored <system_reminder> snapshots.',
-      zh: '确定性静态系统提示词槽位组装与动态 <system_reminder> 增量快照格式。',
+      en: 'Assembles the static system prompt in a fixed order and formats dynamic <system_reminder> messages.',
+      zh: '按固定顺序组装系统提示词，以及格式化动态补充的 <system_reminder> 消息。',
     },
     deps: ['@iki/core'],
   },
@@ -81,8 +81,8 @@ const packages: PkgInfo[] = [
     id: '@iki/session',
     layer: 'runtime',
     role: {
-      en: 'Append-only SessionEvent JSONL store (~/.iki/sessions/<threadId>.jsonl) enabling lossless history replay and restart recovery.',
-      zh: '只追加 SessionEvent JSONL 存储，支持无损会话回放与崩溃恢复。',
+      en: 'Append-only JSONL session log (~/.iki/sessions/<threadId>.jsonl) for full history replay and crash recovery.',
+      zh: '用追加写 JSONL 文件记录每次对话事件（~/.iki/sessions/<threadId>.jsonl），支持完整回放和重启恢复。',
     },
     deps: ['@iki/core'],
   },
@@ -90,8 +90,8 @@ const packages: PkgInfo[] = [
     id: '@iki/store',
     layer: 'runtime',
     role: {
-      en: 'Human-readable TOML/JSON configuration and state persistence (models.toml, settings.toml, thread metadata).',
-      zh: '可读 TOML/JSON 配置与状态存储（models.toml、settings.toml、线程元数据）。',
+      en: 'Reads and writes local TOML/JSON config and state files (models.toml, settings.toml, thread metadata).',
+      zh: '读写本地 TOML/JSON 配置文件和状态（models.toml、settings.toml、会话元数据）。',
     },
     deps: ['@iki/core'],
   },
@@ -99,8 +99,8 @@ const packages: PkgInfo[] = [
     id: '@iki/llm',
     layer: 'leaf',
     role: {
-      en: 'Model-neutral transcript types and chronological UI ↔ ModelMessage projection without double-wrapping tool outputs.',
-      zh: '模型无关的会话类型与严格时间序 UI ↔ ModelMessage 投影。',
+      en: 'Provider-agnostic message types and conversion between UI history and model messages.',
+      zh: '与模型服务商无关的消息类型，以及界面记录和模型请求消息之间的转换。',
     },
     deps: ['@iki/core'],
   },
@@ -108,8 +108,8 @@ const packages: PkgInfo[] = [
     id: '@iki/agent',
     layer: 'leaf',
     role: {
-      en: 'BaseTool, ToolRegistry, AgentStep, and AgentHooks contracts shared by tools and loop executors.',
-      zh: 'BaseTool、ToolRegistry、AgentStep 与 AgentHooks 契约层。',
+      en: 'Shared interfaces for tools, registries, agent steps, and hooks.',
+      zh: '工具、注册表、执行步骤和钩子的公共接口定义。',
     },
     deps: ['@iki/core'],
   },
@@ -117,8 +117,8 @@ const packages: PkgInfo[] = [
     id: '@iki/theme',
     layer: 'leaf',
     role: {
-      en: 'Base46 color presets, schema validation, and theme compilation tokens.',
-      zh: 'Base46 主题预设、Schema 校验与颜色编译令牌。',
+      en: 'Base46 theme presets and color token definitions.',
+      zh: 'Base46 配色预设与主题色定义。',
     },
     deps: ['@iki/core'],
   },
@@ -126,8 +126,8 @@ const packages: PkgInfo[] = [
     id: '@iki/core',
     layer: 'leaf',
     role: {
-      en: 'Leaf domain contracts: Zod schemas for settings.toml and models.toml, platform paths, structured logger, and action risk.',
-      zh: '叶子契约层：settings.toml / models.toml Zod Schema、平台路径、结构化日志与风险分级。',
+      en: 'Shared foundations: Zod config schemas (settings.toml / models.toml), platform paths, logging, and command risk checks.',
+      zh: '最底层公共模块：配置文件校验（settings.toml / models.toml）、跨平台路径、日志和命令风险判断。',
     },
     deps: [],
   },
@@ -136,10 +136,10 @@ const packages: PkgInfo[] = [
 const selectedId = ref<string>('@iki/harness');
 
 const layers: Array<{ key: PkgInfo['layer']; title: Record<Locale, string> }> = [
-  { key: 'shell', title: { en: 'Presentation Shells', zh: '展示壳层' } },
-  { key: 'composition', title: { en: 'Composition Root', zh: '组合根' } },
-  { key: 'runtime', title: { en: 'Runtime & Persistence', zh: '运行时与持久化' } },
-  { key: 'leaf', title: { en: 'Leaf Contracts', zh: '基础契约层' } },
+  { key: 'shell', title: { en: 'App Shells', zh: '入口（CLI / 桌面端）' } },
+  { key: 'composition', title: { en: 'Core Orchestration', zh: '核心编排' } },
+  { key: 'runtime', title: { en: 'Runtime & Storage', zh: '运行时与存储' } },
+  { key: 'leaf', title: { en: 'Base Types & Config', zh: '基础类型与配置' } },
 ];
 
 const selectedPkg = () => packages.find(p => p.id === selectedId.value) ?? packages[2]!;
@@ -185,7 +185,7 @@ const selectedPkg = () => packages.find(p => p.id === selectedId.value) ?? packa
     <div class="flex flex-col justify-between rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] p-5 lg:col-span-4">
       <div>
         <div class="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-faint)]">
-          {{ locale === 'zh' ? '模块边界详情' : 'Selected Package' }}
+          {{ locale === 'zh' ? '包说明' : 'Selected Package' }}
         </div>
         <h3 class="mt-1.5 font-mono text-[18px] font-semibold text-[var(--fg)]">
           {{ selectedPkg().id }}
@@ -196,7 +196,7 @@ const selectedPkg = () => packages.find(p => p.id === selectedId.value) ?? packa
 
         <div class="mt-5 border-t border-[var(--border)] pt-4">
           <div class="font-mono text-[11px] uppercase tracking-wider text-[var(--fg-faint)]">
-            {{ locale === 'zh' ? '允许依赖（单向）' : 'Allowed Dependencies (One-Way)' }}
+            {{ locale === 'zh' ? '依赖的内部包' : 'Internal Dependencies' }}
           </div>
           <div v-if="selectedPkg().deps.length > 0" class="mt-2 flex flex-wrap gap-1.5">
             <button
@@ -210,13 +210,13 @@ const selectedPkg = () => packages.find(p => p.id === selectedId.value) ?? packa
             </button>
           </div>
           <div v-else class="mt-2 font-mono text-[12px] text-[var(--fg-muted)]">
-            {{ locale === 'zh' ? '无内部依赖（纯叶子层）' : 'None (pure leaf package)' }}
+            {{ locale === 'zh' ? '无内部依赖' : 'None' }}
           </div>
         </div>
       </div>
 
       <div class="mt-6 border-t border-[var(--border)] pt-3.5 font-mono text-[11.5px] text-[var(--fg-faint)]">
-        depcruise (517 modules · 0 violations) · knip --production
+        checked by dependency-cruiser &amp; knip
       </div>
     </div>
   </div>
