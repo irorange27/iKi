@@ -20,6 +20,11 @@ import {
   runCliOnboardingWizard,
 } from './onboarding';
 import {
+  captureProgramResumeController,
+  createDirectProgramStatusController,
+  syncProgramStatusEnv,
+} from './rex_protocol';
+import {
   resolveCliVersion,
   runCliUpdateCommand,
   scheduleBackgroundUpdateCheck,
@@ -205,6 +210,8 @@ const readPipedStdin = (): string => {
 
 const main = async () => {
   const args = parseArgs(process.argv.slice(2));
+  syncProgramStatusEnv();
+  const resumeController = captureProgramResumeController();
   const isSubcommand = Boolean(args.setup || args.update || args.connectPlatform || args.gateway);
   const useInteractive =
     !isSubcommand &&
@@ -275,9 +282,13 @@ const main = async () => {
 
   let welcomeInstanceId: string | undefined;
   if (args.connectPlatform) {
+    const connectStatus = createDirectProgramStatusController({
+      rexDetected: resumeController.hasToken,
+    });
     const created = await runConnectPlatformCommand({
       platform: args.connectPlatform,
       ...(args.connectOptions ? { options: args.connectOptions } : {}),
+      programStatus: connectStatus,
     });
     if (!created) process.exit(1);
     if (args.noStart) process.exit(0);
@@ -358,6 +369,9 @@ const main = async () => {
       // `process.cwd()` so IM chats are never polluted by whichever git repo launched the command.
       const gatewayWorkspace = args.workspace ?? path.join(args.dataDir, 'home');
       fs.mkdirSync(gatewayWorkspace, { recursive: true });
+      const gatewayStatus = createDirectProgramStatusController({
+        rexDetected: resumeController.hasToken,
+      });
       const code = await runGatewayCommand({
         chat: chatService,
         dataDir: args.dataDir,
@@ -367,6 +381,8 @@ const main = async () => {
         workspace: gatewayWorkspace,
         ...(args.personality ? { personality: args.personality } : {}),
         ...(welcomeInstanceId ? { welcomeInstanceId } : {}),
+        resumeController,
+        programStatus: gatewayStatus,
       });
       await mcpManager.disconnectAll();
       process.exit(code);
@@ -377,6 +393,7 @@ const main = async () => {
         chatService,
         swarmManager,
         mcpManager,
+        resumeController,
         dataDir: args.dataDir,
         threadId,
         providerType: args.providerType ?? latestThread?.provider_type ?? providerType,
@@ -406,6 +423,10 @@ const main = async () => {
 
     let capturedUsage: Record<string, unknown> | undefined;
     let streamedText = '';
+    const printStatus = args.json
+      ? null
+      : createDirectProgramStatusController({ rexDetected: resumeController.hasToken });
+    printStatus?.working(prompt.slice(0, 80));
 
     const target: ChatStreamTarget = {
       id: 1,
@@ -418,6 +439,7 @@ const main = async () => {
         } else if (chunk.type === 'data-token-usage' && chunk.data && typeof chunk.data === 'object') {
           capturedUsage = chunk.data as Record<string, unknown>;
         } else if (!args.json && chunk.type === 'tool-input-available' && typeof chunk.toolName === 'string') {
+          printStatus?.working(`Running ${chunk.toolName}`);
           process.stderr.write(`\n[tool] ${chunk.toolName}\n`);
         }
       },
@@ -465,6 +487,11 @@ const main = async () => {
       );
     } else {
       process.stdout.write('\n');
+      if (result.success) {
+        printStatus?.done();
+      } else {
+        printStatus?.error(errorText ?? 'Turn failed');
+      }
     }
 
     if (!result.success) {

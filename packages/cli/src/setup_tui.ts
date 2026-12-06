@@ -18,6 +18,7 @@ import {
 import { addProvider, getProviders } from '@iki/store/providers';
 import type { Provider } from '@iki/core/types/provider';
 import { listPiBuiltinProviders, type PiProviderSummary } from '@iki/harness/providers';
+import { createTuiProgramStatusController, syncProgramStatusEnv } from './rex_protocol';
 import { cliTheme, selectListTheme } from './theme';
 
 type SetupWizardChoice = {
@@ -368,7 +369,9 @@ export const runTuiOnboardingWizard = async (options: {
     ...CUSTOM_SETUP_CHOICES,
   ];
 
+  syncProgramStatusEnv();
   const terminal = new ProcessTerminal();
+  const programStatus = createTuiProgramStatusController(terminal);
   const tui = new TuiAltScreen(terminal);
 
   const headerSlot = new Container();
@@ -423,6 +426,7 @@ export const runTuiOnboardingWizard = async (options: {
       chosenBaseUrl = '';
       chosenApiKey = '';
       updateHeader(1);
+      programStatus.blocked('question', 'Select AI provider');
       const step = new SetupSearchListStep<SetupWizardChoice>({
         heading: 'Choose an LLM provider',
         subtitle: 'Type to filter built-in pi-ai providers or custom API endpoints.',
@@ -453,6 +457,7 @@ export const runTuiOnboardingWizard = async (options: {
     const showBaseUrlStep = () => {
       const provider = selectedProvider!;
       updateHeader(2);
+      programStatus.blocked('question', `Enter ${provider.name} base URL`);
       const step = new SetupTextStep({
         heading: `${provider.name} — Endpoint Base URL`,
         subtitle: provider.defaultBaseUrl
@@ -479,6 +484,7 @@ export const runTuiOnboardingWizard = async (options: {
     const showApiKeyStep = () => {
       const provider = selectedProvider!;
       updateHeader(2);
+      programStatus.blocked('auth', `Enter ${provider.name} API key`);
       const step = new SetupTextStep({
         heading: `${provider.name} — API Key`,
         subtitle: provider.requiresApiKey
@@ -509,6 +515,7 @@ export const runTuiOnboardingWizard = async (options: {
       let modelIds = provider.suggestedModels ? [...provider.suggestedModels] : [];
 
       if (modelIds.length === 0 && options.discoverModels && chosenBaseUrl) {
+        programStatus.working(`Discovering ${provider.name} models`);
         const loader = new Loader(
           tui,
           text => cliTheme.accent(text),
@@ -540,6 +547,7 @@ export const runTuiOnboardingWizard = async (options: {
       }
 
       if (modelIds.length === 0) {
+        programStatus.blocked('question', `Enter ${provider.name} model ID`);
         const manualStep = new SetupTextStep({
           heading: `${provider.name} — Default Model ID`,
           subtitle: 'Enter the exact model ID served by your endpoint.',
@@ -558,6 +566,7 @@ export const runTuiOnboardingWizard = async (options: {
         return;
       }
 
+      programStatus.blocked('question', `Select ${provider.name} model`);
       const step = new SetupSearchListStep<string>({
         heading: `${provider.name} — Default Model`,
         subtitle: 'Pick a recommended model from the catalog, or type any custom model ID and press Enter.',

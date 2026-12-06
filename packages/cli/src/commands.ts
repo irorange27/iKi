@@ -38,11 +38,13 @@ import {
   getMcpSlashCompletions,
 } from './mcp_commands';
 import { executeSwarmSlashCommand } from './swarm_commands';
+import type { RexProgramResumeController } from './rex_protocol';
 
 export type InteractiveCliState = {
   chatService: ChatService;
   swarmManager?: SwarmManager;
   mcpManager?: McpManager;
+  resumeController?: RexProgramResumeController;
   dataDir: string;
   threadId: string;
   providerType: string;

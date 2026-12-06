@@ -32,6 +32,7 @@ import {
   formatBannerLines,
   formatTurnUsageBadge,
   pruneEmptyThreadIfUnused,
+  resolveThreadDisplayTitle,
   type InteractiveCliState,
   type TurnTokenUsage,
   type UsageTotals,
@@ -41,6 +42,7 @@ import { cliMarkdownTheme, cliTheme, createCliEditorTheme } from './theme';
 import { JobLiveTracker, LiveActivityStrip, SwarmLiveTracker } from './live_monitor';
 import { LiveWatchController } from './live_views';
 import { runPipedInteractiveCli } from './piped';
+import { createInteractiveRexSession, syncProgramStatusEnv } from './rex_protocol';
 import { createTuiPickers } from './tui_pickers';
 import { CliFooter, TurnView } from './turn_view';
 import { readCachedUpdateNotice } from './updater';
@@ -125,6 +127,7 @@ const styleBannerLine = (line: string): string => {
 
 const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> => {
   const totals: UsageTotals = { turns: 0, uncachedInputTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
+  syncProgramStatusEnv();
   const terminal = new ProcessTerminal();
   const tui = new TuiAltScreen(terminal, true, undefined, {
     wheelScrollLines: 'auto',
@@ -186,6 +189,18 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
   let cachedBranch = resolveGitBranch(state.workspace);
   const turnViews: TurnView[] = [];
   let watchController: LiveWatchController | null = null;
+
+  const rex = createInteractiveRexSession({
+    terminal,
+    state,
+    getIdleLabel: () => {
+      const thread = state.chatService.getThread(state.threadId);
+      const title = thread ? resolveThreadDisplayTitle(thread) : '';
+      return title && title !== 'New Chat' && title !== 'Interactive CLI'
+        ? title
+        : formatDisplayPath(state.workspace) || undefined;
+    },
+  });
 
   const toggleThinkingVisibility = () => {
     hideThinking = !hideThinking;
@@ -371,6 +386,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
   const stopSwarmStateSub = state.swarmManager?.onMemberStateChange(evt => {
     const active = state.swarmManager?.getSwarmForThread(state.threadId);
     if (!active || active.id !== evt.swarmId) return;
+    rex.onSwarmActivity(activeTurn, swarmTracker.hasWorkingMembers());
     refreshFooter();
     tui.requestRender();
   });
@@ -415,6 +431,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
   const runTurn = async (prompt: string) => {
     activeTurn = true;
     editor.disableSubmit = true;
+    rex.onTurnStart(prompt);
     refreshFooter();
     const startedAt = Date.now();
     let aborted = false;
@@ -440,6 +457,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       send: (channel: string, payload: unknown) => {
         if (channel !== 'chat:ui-chunk' || !payload || typeof payload !== 'object') return;
         const chunk = payload as Record<string, unknown>;
+        rex.onTurnChunk(chunk);
         if (chunk.type === 'reasoning-delta' && typeof chunk.delta === 'string') {
           turnView.appendReasoningDelta(chunk.delta);
           loader.setMessage('Thinking...');
@@ -483,13 +501,15 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       currentLoader = null;
 
       turnView.finishTurn('text' in result && typeof result.text === 'string' ? result.text : undefined);
+      const errText = 'error' in result && typeof result.error === 'string' ? result.error : undefined;
       if (aborted) {
         turnView.addChild(new Spacer(1));
         turnView.addChild(new Text(cliTheme.warning('[interrupted]'), 1, 0));
-      } else if (!result.success && 'error' in result && result.error) {
+      } else if (!result.success && errText) {
         turnView.addChild(new Spacer(1));
-        turnView.addChild(new Text(cliTheme.error(`[error] ${result.error}`), 1, 0));
+        turnView.addChild(new Text(cliTheme.error(`[error] ${errText}`), 1, 0));
       }
+      rex.onTurnFinish({ aborted, success: result.success, ...(errText ? { error: errText } : {}) });
 
       totals.turns += 1;
       if (turnUsage) {
@@ -510,6 +530,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       turnView.addChild(new Spacer(1));
       turnView.addChild(new Text(cliTheme.error(`[error] ${message}`), 1, 0));
       transcript.addChild(new Spacer(1));
+      rex.onTurnFinish({ success: false, error: message });
     } finally {
       activeTurn = false;
       editor.disableSubmit = false;
@@ -522,6 +543,12 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
   const donePromise = new Promise<void>(resolve => {
     finishPromiseResolve = resolve;
   });
+
+  const exitCleanly = () => {
+    rex.onCleanExit();
+    stopAll();
+    finishPromiseResolve?.();
+  };
 
   const {
     openModelPicker,
@@ -549,6 +576,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       await appendBanner();
       renderResumedTail(state.threadId);
       transcriptScroll.scrollToEnd();
+      rex.onThreadIdle();
     },
   });
 
@@ -589,10 +617,11 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
     }
 
     const previousThreadId = state.threadId;
+    const isCompactCmd = /^\/compact(?:\s|$)/i.test(trimmed);
+    if (isCompactCmd) rex.onCompactStart();
     const outcome = await executeSlashCommand(trimmed, state, totals, { interactivePickers: true });
     if (outcome.kind === 'exit') {
-      stopAll();
-      finishPromiseResolve?.();
+      exitCleanly();
       return;
     }
     if (outcome.kind === 'pick-model') {
@@ -622,6 +651,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       turnViews.length = 0;
       appendInfoBlock(outcome.lines, styleBannerLine);
       transcriptScroll.scrollToEnd();
+      rex.onThreadIdle();
     } else if (state.threadId !== previousThreadId) {
       watchController?.returnToMain();
       tui.resetTextSelection();
@@ -630,10 +660,13 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       await appendBanner();
       renderResumedTail(state.threadId);
       transcriptScroll.scrollToEnd();
+      rex.onThreadIdle();
     } else if (outcome.kind === 'handled') {
       watchController?.returnToMain();
       appendInfoBlock(outcome.lines, cliTheme.muted);
+      if (isCompactCmd) rex.onCompactFinish(outcome.lines[0]);
     }
+    rex.syncResume();
     refreshFooter();
     tui.requestRender();
   };
@@ -698,8 +731,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       }
       const now = Date.now();
       if (now - idleInterruptAt < 1500) {
-        stopAll();
-        finishPromiseResolve?.();
+        exitCleanly();
         return { consume: true };
       }
       idleInterruptAt = now;
@@ -737,14 +769,14 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       }
     }
     if (matchesKey(data, 'ctrl+d') && !activeTurn && editor.getText().length === 0) {
-      stopAll();
-      finishPromiseResolve?.();
+      exitCleanly();
       return { consume: true };
     }
     return undefined;
   });
 
   tui.start();
+  rex.start();
   if (state.initialPrompt) {
     await runTurn(state.initialPrompt);
   }

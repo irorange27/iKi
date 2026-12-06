@@ -22,11 +22,17 @@ import {
   PERSONA_FILENAME,
   readPersonaMarkdown,
 } from '@iki/system-prompt';
+import {
+  buildGatewayResumeArgv,
+  type RexProgramResumeController,
+  type RexProgramStatusController,
+} from './rex_protocol';
 
 export interface RunConnectPlatformOptions {
   readonly platform: string;
   readonly options?: Record<string, string | boolean>;
   readonly registry?: PlatformRegistry;
+  readonly programStatus?: RexProgramStatusController;
 }
 
 export interface RunGatewayOptions {
@@ -41,6 +47,8 @@ export interface RunGatewayOptions {
   readonly personality?: string;
   readonly welcomeInstanceId?: string;
   readonly registry?: PlatformRegistry;
+  readonly resumeController?: RexProgramResumeController;
+  readonly programStatus?: RexProgramStatusController;
 }
 
 /**
@@ -66,6 +74,7 @@ export const runConnectPlatformCommand = async (
   process.once('SIGINT', onSigInt);
 
   try {
+    opts.programStatus?.blocked('auth', `Connect ${opts.platform} bot`);
     const instance = await provider.connect({
       requestedName: opts.platform,
       ...(opts.options ? { options: opts.options } : {}),
@@ -87,6 +96,7 @@ export const runConnectPlatformCommand = async (
     }
     return instance;
   } finally {
+    opts.programStatus?.clear();
     process.off('SIGINT', onSigInt);
   }
 };
@@ -280,8 +290,27 @@ export const runGatewayCommand = async (options: RunGatewayOptions): Promise<num
     `[gateway] Running (${options.providerType}/${options.model}, workspace: ${options.workspace}). Press Ctrl+C to stop.`
   );
 
+  options.resumeController?.report({
+    argv: buildGatewayResumeArgv({
+      dataDir: options.dataDir,
+      workspace: options.workspace,
+      providerType: options.providerType,
+      ...(options.providerId ? { providerId: options.providerId } : {}),
+      model: options.model,
+      ...(options.personality ? { personality: options.personality } : {}),
+    }),
+    cwd: options.workspace,
+  });
+  if (linkedOwners.length === 0) {
+    options.programStatus?.blocked('auth', 'Send /pair code to claim IM gateway');
+  } else {
+    options.programStatus?.idle('IM gateway running');
+  }
+
+  let shutdownSignal: NodeJS.Signals = 'SIGINT';
   await new Promise<void>(resolve => {
-    const shutdown = () => {
+    const shutdown = (signal: NodeJS.Signals) => {
+      shutdownSignal = signal;
       process.off('SIGINT', shutdown);
       process.off('SIGTERM', shutdown);
       resolve();
@@ -290,6 +319,10 @@ export const runGatewayCommand = async (options: RunGatewayOptions): Promise<num
     process.on('SIGTERM', shutdown);
   });
 
+  if (shutdownSignal === 'SIGINT') {
+    options.resumeController?.clear();
+  }
+  options.programStatus?.clear();
   console.log('\n[gateway] Shutting down...');
   await gateway.stop();
   return 0;
