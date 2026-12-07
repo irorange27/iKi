@@ -3,9 +3,16 @@ import type { ChatUiMessage } from '@iki/llm/message/message_parts';
 
 export type ChatMessageStore = ReturnType<typeof createChatMessageStore>;
 
-export const createChatMessageStore = (chat: { messages: unknown[] }) => {
+export const createChatMessageStore = (chat: {
+  messages: unknown[];
+  onMutate?: () => void;
+}) => {
   const messages = chat.messages as ChatUiMessage[];
   const revision = ref(0);
+  const bumpRevision = () => {
+    revision.value += 1;
+    chat.onMutate?.();
+  };
 
   const findIndexById = (id: string | null | undefined): number => {
     if (!id) return -1;
@@ -17,7 +24,7 @@ export const createChatMessageStore = (chat: { messages: unknown[] }) => {
 
   const append = (message: ChatUiMessage) => {
     messages.push(message);
-    revision.value += 1;
+    bumpRevision();
   };
 
   const replaceAt = (index: number, message: ChatUiMessage) => {
@@ -26,33 +33,33 @@ export const createChatMessageStore = (chat: { messages: unknown[] }) => {
     } else {
       messages.push(message);
     }
-    revision.value += 1;
+    bumpRevision();
   };
 
   const removeById = (id: string) => {
     const index = findIndexById(id);
     if (index >= 0) {
       messages.splice(index, 1);
-      revision.value += 1;
+      bumpRevision();
     }
     return index;
   };
 
   const clear = () => {
     messages.splice(0, messages.length);
-    revision.value += 1;
+    bumpRevision();
   };
 
   const setAll = (next: ChatUiMessage[]) => {
     messages.splice(0, messages.length, ...next);
-    revision.value += 1;
+    bumpRevision();
   };
 
   const truncateAfterIndex = (index: number): ChatUiMessage[] => {
     const start = Math.max(index + 1, 0);
     if (start >= messages.length) return [];
     const removed = messages.splice(start, messages.length - start) as ChatUiMessage[];
-    revision.value += 1;
+    bumpRevision();
     return removed;
   };
 

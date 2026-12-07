@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef } from 'vue';
+import { computed, ref, shallowRef, triggerRef } from 'vue';
 import type { UiChatStatus } from '@iki/llm/message/ui_protocol';
 import { IkiChat, type ChatStateAdapter } from './iki_chat';
 
@@ -24,10 +24,17 @@ const hasRenderableContent = (message: ChatUiMessage | undefined): boolean => {
 
 export const createReactiveChatState = (
   onWrite: (message: ChatUiMessage) => void
-): { state: ChatStateAdapter; messagesArray: ChatUiMessage[] } => {
+): {
+  state: ChatStateAdapter;
+  messagesArray: ChatUiMessage[];
+  notifyMessagesMutated: () => void;
+} => {
   const messagesRef = shallowRef<ChatUiMessage[]>([]);
   const statusRef = ref<UiChatStatus>('ready');
   const errorRef = ref<Error | undefined>(undefined);
+  const notifyMessagesMutated = () => {
+    triggerRef(messagesRef);
+  };
 
   const state: ChatStateAdapter = {
     get status() {
@@ -47,13 +54,16 @@ export const createReactiveChatState = (
     },
     set messages(next) {
       messagesRef.value.splice(0, messagesRef.value.length, ...next);
+      notifyMessagesMutated();
     },
     pushMessage: message => {
       messagesRef.value.push(message);
+      notifyMessagesMutated();
       onWrite(message);
     },
     popMessage: () => {
       messagesRef.value.pop();
+      notifyMessagesMutated();
     },
     replaceMessage: (index, message) => {
       if (index < 0 || index >= messagesRef.value.length) return;
@@ -67,11 +77,12 @@ export const createReactiveChatState = (
         });
       }
       messagesRef.value.splice(index, 1, { ...message });
+      notifyMessagesMutated();
       onWrite(message);
     },
   };
 
-  return { state, messagesArray: messagesRef.value };
+  return { state, messagesArray: messagesRef.value, notifyMessagesMutated };
 };
 
 export type ChatInstance = ReturnType<typeof createChatInstance>;
@@ -90,11 +101,14 @@ export const createChatInstance = (deps: {
     electronAPI: deps.electronAPI,
   });
 
-  const { state, messagesArray } = createReactiveChatState(() => {
+  const { state, messagesArray, notifyMessagesMutated } = createReactiveChatState(() => {
     deps.onStreamActivity?.();
   });
 
-  const messageStore: ChatMessageStore = createChatMessageStore({ messages: messagesArray });
+  const messageStore: ChatMessageStore = createChatMessageStore({
+    messages: messagesArray,
+    onMutate: notifyMessagesMutated,
+  });
   transport.onChunk(recordToolChunkTiming);
 
   const chat = new IkiChat({

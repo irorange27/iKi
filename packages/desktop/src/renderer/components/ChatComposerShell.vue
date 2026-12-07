@@ -1,7 +1,7 @@
 <template>
   <div>
     <div
-      class="relative border chat-input-container"
+      class="relative chat-input-container"
       @dragover.prevent="emit('dragover', $event)"
       @drop.prevent="handleDrop"
     >
@@ -49,7 +49,7 @@
 
       <div
         v-if="props.feedback"
-        class="composer-feedback border-t border-color"
+        class="composer-feedback"
         role="alert"
         aria-live="assertive"
       >
@@ -265,15 +265,23 @@ onBeforeUnmount(() => {
 .chat-input-container {
   display: flex;
   flex-direction: column;
-  border-color: var(--chat-composer-border-color);
-  border-radius: var(--surface-radius);
+  border: 0;
+  border-radius: 22px;
   background: var(--chat-composer-background);
   box-shadow: var(--chat-composer-shadow);
-  backdrop-filter: var(--chat-composer-backdrop-filter);
+  backdrop-filter: none;
+  transition: box-shadow 0.16s ease;
   /* Toolbar degradation keys off the composer's own width (DSH:
      Container-Over-Viewport), so a side-by-side or narrow window reflows the
      composer smoothly instead of on viewport breakpoints. */
   container-type: inline-size;
+}
+
+.chat-input-container:focus-within {
+  box-shadow:
+    0 0 0 1px rgba(var(--accent-rgb), 0.55),
+    0 0 0 3px rgba(var(--accent-rgb), 0.12),
+    var(--chat-composer-shadow);
 }
 
 .composer-input-region {
@@ -281,7 +289,7 @@ onBeforeUnmount(() => {
   display: flex;
   min-width: 0;
   align-items: stretch;
-  padding: 14px 14px 8px;
+  padding: 14px 16px 8px;
 }
 
 .composer-input-stack {
@@ -299,8 +307,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--danger-color) 7%, var(--chat-composer-background));
+  padding: 10px 14px;
+  border-top: 0.5px solid var(--border-subtle);
+  background: rgba(var(--danger-rgb), 0.08);
   color: var(--danger-color);
   font-size: 12px;
   line-height: 1.45;
@@ -334,11 +343,11 @@ onBeforeUnmount(() => {
 
 .composer-feedback-dismiss:hover {
   opacity: 1;
-  background: color-mix(in srgb, var(--danger-color) 12%, transparent);
+  background: rgba(var(--danger-rgb), 0.12);
 }
 
 .composer-feedback-dismiss:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--danger-color) 45%, transparent);
+  outline: 2px solid var(--danger-color);
   outline-offset: 2px;
   opacity: 1;
 }
@@ -374,12 +383,12 @@ onBeforeUnmount(() => {
 }
 
 .chat-input-field::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 .chat-input-field::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: color-mix(in srgb, var(--text-muted) 34%, transparent);
+  background: var(--scrollbar-thumb);
 }
 
 .composer-toolbar {
@@ -389,9 +398,7 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 8px 12px;
   padding: 6px 12px 10px;
-  border-radius: 0 0 var(--surface-radius) var(--surface-radius);
-  /* stays transparent so the container's composer background (a gradient in
-     light themes) shows through — an opaque fill would seam against it */
+  border-radius: 0 0 22px 22px;
   background: transparent;
 }
 
@@ -434,19 +441,23 @@ onBeforeUnmount(() => {
   top: 10px;
   right: 10px;
   z-index: 1;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+}
+
+.composer-expand-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .composer-expand-toggle.is-expanded {
-  border-color: rgba(var(--accent-rgb), 0.34);
-  background: rgba(var(--accent-rgb), 0.12);
+  border: 0;
+  background: rgba(var(--accent-rgb), 0.14);
   color: var(--accent-color);
 }
 
 .placeholder-muted::placeholder {
   color: var(--text-muted);
-}
-
-.border-color {
-  border-color: var(--border-color);
 }
 </style>

@@ -20,13 +20,16 @@ export const createAdvancedThemeSeedFromSimpleSeed = (
   type: ThemeVariant
 ): AdvancedThemeSeed => {
   const normalized = normalizeSimpleSeed(seed);
-  const mixRatio = type === 'light' ? 0.08 : 0.12;
-  const surface = mixHexColors(normalized.background, normalized.text, mixRatio);
-  const surfaceAlt = mixHexColors(normalized.background, normalized.text, mixRatio * 1.6);
-  const hover = mixHexColors(surfaceAlt, normalized.accent, type === 'light' ? 0.08 : 0.12);
-  const muted = mixHexColors(normalized.text, normalized.background, type === 'light' ? 0.48 : 0.58);
-  const warning = mixHexColors(normalized.secondary, '#f59e0b', 0.55);
-  const danger = mixHexColors(normalized.accent, '#ef4444', 0.6);
+  const isLight = type === 'light';
+  // Monotonic surface elevation ladder from canvas toward ink:
+  // Dark:  bg -> darker_black (+3.5%) -> one_bg (+6.5%) -> one_bg2 (+10.5%) -> one_bg3 (+14.5%)
+  // Light: bg -> darker_black (+2.2%) -> one_bg (+4.0%) -> one_bg2 (+7.0%)  -> one_bg3 (+10.0%)
+  const surface = mixHexColors(normalized.background, normalized.text, isLight ? 0.04 : 0.065);
+  const surfaceAlt = mixHexColors(normalized.background, normalized.text, isLight ? 0.07 : 0.105);
+  const hover = mixHexColors(normalized.background, normalized.text, isLight ? 0.1 : 0.145);
+  const muted = mixHexColors(normalized.text, normalized.background, isLight ? 0.48 : 0.42);
+  const warning = mixHexColors(normalized.secondary, isLight ? '#d97706' : '#f59e0b', 0.55);
+  const danger = mixHexColors(normalized.accent, isLight ? '#dc2626' : '#f25a5a', 0.65);
 
   return {
     ...normalized,
@@ -40,7 +43,7 @@ export const createAdvancedThemeSeedFromSimpleSeed = (
 };
 
 const deriveLightGrey = (seed: AdvancedThemeSeed, type: ThemeVariant): string =>
-  mixHexColors(seed.text, seed.muted, type === 'light' ? 0.36 : 0.42);
+  mixHexColors(seed.text, seed.muted, type === 'light' ? 0.71 : 0.43);
 
 export const createBase46ThemeDocumentFromAdvancedSeed = ({
   name,
@@ -73,10 +76,11 @@ export const createBase46ThemeDocumentFromAdvancedSeed = ({
   const cyan = mixHexColors(normalized.accent, '#22d3ee', 0.42);
   const orange = mixHexColors(normalized.warning, '#f97316', 0.38);
   const black2 = mixHexColors(normalized.background, normalized.surface, 0.32);
-  const darkerBlack =
-    type === 'light'
-      ? mixHexColors(normalized.background, '#f3f4f6', 0.55)
-      : mixHexColors(normalized.background, '#000000', 0.18);
+  const darkerBlack = mixHexColors(
+    normalized.background,
+    normalized.surface,
+    type === 'light' ? 0.55 : 0.54
+  );
   const folderBg = normalized.accent;
   const accentContrast = readableTextColor(normalized.accent);
 

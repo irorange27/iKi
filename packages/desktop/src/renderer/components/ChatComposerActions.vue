@@ -122,7 +122,7 @@
     <button
       class="composer-icon-btn send-btn h-8 w-8 rounded-full flex items-center justify-center"
       :class="[
-        props.isLoading ? 'ui-text-danger stop-btn' : 'ui-text-accent',
+        props.isLoading ? 'stop-btn' : '',
         props.isStopping ? 'is-stopping' : '',
       ]"
       :aria-label="props.isLoading ? t('chat.input.stopGeneration') : t('chat.input.send')"
@@ -225,64 +225,72 @@ button {
 }
 
 .composer-icon-btn {
-  border: 1px solid var(--chat-composer-control-border-color);
-  background: var(--chat-composer-control-background);
-  box-shadow: var(--surface-inset-highlight);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.composer-icon-btn:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.composer-icon-btn:disabled {
+  opacity: 0.4;
+  background: transparent;
 }
 
 .send-btn {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 999px;
   background: var(--chat-composer-send-background);
-  box-shadow: none;
-}
-
-.stop-btn {
-  background-color: var(--chat-composer-stop-background);
-}
-
-.stop-btn:hover:not(:disabled) {
-  background-color: var(--chat-composer-stop-hover-background);
-  border-color: var(--chat-composer-stop-hover-border-color);
   color: var(--chat-composer-action-foreground);
+  box-shadow: none;
 }
 
 .send-btn:hover:not(:disabled) {
   background: var(--chat-composer-send-hover-background);
-  border-color: var(--chat-composer-send-hover-border-color);
-  box-shadow: var(--chat-composer-send-hover-shadow);
   color: var(--chat-composer-action-foreground);
 }
 
+.send-btn:disabled {
+  opacity: 0.4;
+  background: var(--chat-composer-send-background);
+  color: var(--chat-composer-action-foreground);
+}
+
+.stop-btn {
+  background: var(--chat-composer-stop-background);
+  color: var(--danger-color);
+}
+
+.stop-btn:hover:not(:disabled) {
+  background: var(--danger-color);
+  color: var(--accent-contrast);
+}
+
 .is-stopping {
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
 .is-transcribing {
   animation: micPulse 1.2s ease-in-out infinite;
 }
 
-.composer-icon-btn:hover {
-  background-color: var(--chat-composer-control-hover-background);
-  border-color: var(--chat-composer-control-hover-border-color);
-  color: var(--text-primary);
-}
-
-.composer-icon-btn:disabled {
-  opacity: 0.78;
-  border-color: var(--chat-composer-control-disabled-border-color);
-  background: var(--chat-composer-control-disabled-background);
-}
-
 .composer-mode-btn.is-incognito {
-  border-color: rgba(var(--accent-rgb), 0.34);
-  background: rgba(var(--accent-rgb), 0.12);
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent-color);
 }
 
 .speech-btn-unavailable {
-  color: color-mix(in srgb, var(--text-secondary) 68%, var(--text-muted));
+  color: var(--text-muted);
 }
 
 .speech-btn-unavailable:disabled {
-  opacity: 0.9;
+  opacity: 0.45;
 }
 
 .speech-waveform {
@@ -294,10 +302,9 @@ button {
   width: 28px;
   padding: 5px 4px;
   border-radius: 8px;
-  border: 1px solid rgba(var(--accent-rgb), 0.35);
-  background: rgba(var(--accent-rgb), 0.18);
+  border: 0.5px solid rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.14);
   color: var(--accent-color);
-  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.08);
 }
 
 .speech-waveform-bar {
@@ -334,7 +341,7 @@ button {
 .run-indicator.run-active {
   color: var(--accent-color);
   background: rgba(var(--accent-rgb), 0.12);
-  border: 1px solid rgba(var(--accent-rgb), 0.28);
+  border: 0.5px solid rgba(var(--accent-rgb), 0.28);
 }
 
 .run-dot {

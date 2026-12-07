@@ -44,6 +44,7 @@ await build({
       workspaceAlias('tools', 'tools'),
       workspaceAlias('harness', 'harness'),
       workspaceAlias('im', 'im'),
+      workspaceAlias('web', 'web'),
     ],
     conditions: ['node', 'import', 'module', 'default'],
   },

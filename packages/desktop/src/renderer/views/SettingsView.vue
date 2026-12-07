@@ -139,12 +139,14 @@
           role="tabpanel"
           :aria-labelledby="settingsTabId('system')"
         >
-          <h2 class="settings-page-title">{{ t('settings.menu.speech') }}</h2>
-          <SettingsSpeechSection
-            :active="activeSection === 'system'"
-            @config-change="autoSave"
-            @reset="resetSection('speech')"
-          />
+          <template v-if="!webRuntime.isWebRuntime">
+            <h2 class="settings-page-title">{{ t('settings.menu.speech') }}</h2>
+            <SettingsSpeechSection
+              :active="activeSection === 'system'"
+              @config-change="autoSave"
+              @reset="resetSection('speech')"
+            />
+          </template>
 
           <h2 class="settings-page-title">{{ t('settings.menu.network') }}</h2>
           <SettingsNetworkSection
@@ -207,6 +209,7 @@ import SettingsSkillsSection from '../components/settings/SettingsSkillsSection.
 import { useI18n } from '../i18n';
 import { createLogger } from '../logger';
 import { useSettingsClient } from '../services/settings_client';
+import { useWebRuntimeState } from '../services/web_electron_api';
 import { useAppConfig } from '../composables/useAppConfig';
 import { useConfigStore } from '../store/config';
 import { createDefaultAppConfig } from '@iki/harness/config/defaults';
@@ -214,6 +217,7 @@ import type { AppConfig } from '@iki/core/types/config';
 import type { Provider } from '@iki/core/types/provider';
 
 const settingsClient = useSettingsClient();
+const webRuntime = useWebRuntimeState();
 const settingsViewLogger = createLogger({ module: 'settings_view' });
 const { t } = useI18n();
 

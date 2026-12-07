@@ -1,4 +1,4 @@
-import { commitRows, patchRow, readRows, removeRow } from './collection';
+import { commitRows, patchRow, readRows, removeRow, withCollectionLock } from './collection';
 import { Workspace } from '@iki/core/types/chat';
 
 const normalize = (row: Workspace): Workspace => ({
@@ -42,9 +42,11 @@ export const addWorkspace = (
     created_at: now,
     updated_at: now,
   };
-  const rows = readRows<Workspace>('workspaces').filter(entry => entry.id !== workspace.id);
-  rows.push(row);
-  commitRows('workspaces', rows);
+  withCollectionLock('workspaces', () => {
+    const rows = readRows<Workspace>('workspaces').filter(entry => entry.id !== workspace.id);
+    rows.push(row);
+    commitRows('workspaces', rows);
+  });
 };
 
 /** Apply a partial update. `null` when nothing was given or the workspace is gone. */

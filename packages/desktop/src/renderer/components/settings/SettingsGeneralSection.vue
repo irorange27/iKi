@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <div class="config-group">
+    <div v-if="!webRuntime.isWebRuntime" class="config-group">
       <h3>{{ t('settings.general.startupBehavior.title') }}</h3>
       <SettingsSwitch
         v-for="key in ['startMinimized', 'minimizeToTray', 'closeToTray', 'autoUpdate'] as const"
@@ -85,7 +85,7 @@
       />
     </div>
 
-    <div class="config-group">
+    <div v-if="!webRuntime.isWebRuntime" class="config-group">
       <h3>{{ t('settings.general.companion.title') }}</h3>
       <p class="group-description">{{ t('settings.general.companion.description') }}</p>
       <SettingsSwitch
@@ -141,7 +141,7 @@
       </div>
     </div>
 
-    <div class="config-group">
+    <div v-if="!webRuntime.isWebRuntime" class="config-group">
       <div class="update-status-header">
         <div>
           <h3>{{ t('settings.general.updates.title') }}</h3>
@@ -247,6 +247,7 @@ import { AlertTriangle, CheckCircle2, RefreshCw, XCircle } from '@lucide/vue';
 import SettingsSelect from './SettingsSelect.vue';
 import { useI18n } from '../../i18n';
 import { useSettingsGeneralSection } from '../../composables/useSettingsGeneralSection';
+import { useWebRuntimeState } from '../../services/web_electron_api';
 import type { Provider } from '@iki/core/types/provider';
 
 const props = defineProps<{
@@ -259,6 +260,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const webRuntime = useWebRuntimeState();
 const { providers } = toRefs(props);
 
 const {

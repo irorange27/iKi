@@ -294,20 +294,41 @@ const main = async () => {
   await waitForEval(cdp, `window.electronAPI ? 1 : 0`, 'preload window.electronAPI', 20000);
   await pickLiveModel(cdp);
 
-  step('select isolated workspace in header workspace picker');
+  step('select isolated workspace in composer workspace picker');
   await waitForEval(
     cdp,
     `(function(){
-      const sel = document.querySelector('.workspace-selector-select');
-      if (!sel) return 0;
-      const opt = [...sel.options].find(o => o.value === 'ws-live');
-      if (!opt) return 0;
-      sel.value = 'ws-live';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      return sel.value === 'ws-live' ? 1 : 0;
+      const trigger = document.querySelector('[data-testid="workspace-selector-trigger"], .composer-workspace-trigger');
+      if (!trigger || trigger.disabled) return 0;
+      if (trigger.textContent?.includes('Desktop Live WS')) return 1;
+      trigger.click();
+      return 1;
     })()`,
-    'workspace selector bound to ws-live',
+    'workspace selector trigger',
     20000
+  );
+  await waitForEval(
+    cdp,
+    `(function(){
+      const trigger = document.querySelector('[data-testid="workspace-selector-trigger"], .composer-workspace-trigger');
+      if (trigger?.textContent?.includes('Desktop Live WS')) return 1;
+      const byId = document.querySelector('[data-testid="workspace-picker-option"][data-workspace-id="ws-live"]');
+      const byText = [...document.querySelectorAll('.workspace-picker-option')].find(btn =>
+        (btn.textContent || '').includes('Desktop Live WS')
+      );
+      const opt = byId || byText;
+      if (!opt) return 0;
+      opt.click();
+      return 1;
+    })()`,
+    'workspace picker option ws-live',
+    20000
+  );
+  await waitForEval(
+    cdp,
+    `document.querySelector('[data-testid="workspace-selector-trigger"], .composer-workspace-trigger')?.textContent?.includes('Desktop Live WS') ? 1 : 0`,
+    'workspace selector bound to ws-live',
+    15000
   );
 
   step('turn 1: real streaming text reply');

@@ -311,6 +311,9 @@ importers:
       '@iki/tools':
         specifier: workspace:*
         version: link:../tools
+      '@iki/web':
+        specifier: workspace:*
+        version: link:../web
 
   packages/core: {}
 
@@ -451,6 +454,24 @@ importers:
       '@iki/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/web:
+    dependencies:
+      '@iki/core':
+        specifier: workspace:*
+        version: link:../core
+      '@iki/harness':
+        specifier: workspace:*
+        version: link:../harness
+      '@iki/llm':
+        specifier: workspace:*
+        version: link:../llm
+      '@iki/llm-pi-ai':
+        specifier: workspace:*
+        version: link:../llm-pi-ai
+      '@iki/store':
+        specifier: workspace:*
+        version: link:../store
 
 packages:
 

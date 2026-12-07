@@ -220,6 +220,14 @@ export const chat = {
   'chat.input.slash.clear.description': 'Clear the current thread context.',
   'chat.input.slash.clear.executed': 'Cleared the current thread context.',
   'chat.input.slash.clear.invalidArgs': '`/clear` does not take extra text.',
+  'chat.input.slash.compact.name': 'Compact history',
+  'chat.input.slash.compact.description': 'Summarize older messages to free up context space.',
+  'chat.input.slash.compact.executed': ({ omitted, kept }) =>
+    `Compacted ${asText(omitted)} earlier messages (kept ${asText(kept)} recent).`,
+  'chat.input.slash.compact.skipped': ({ reason }) => `Skipped compaction: ${asText(reason)}`,
+  'chat.input.slash.compact.noThread': 'Start a conversation before using /compact.',
+  'chat.input.slash.compact.invalidArgs': '`/compact` does not take extra text.',
+  'chat.input.slash.compact.failed': ({ error }) => `Failed to compact thread: ${asText(error)}`,
   'chat.input.slash.incognito.name': 'Toggle incognito',
   'chat.input.slash.incognito.description': 'Turn incognito mode on, off, or toggle it.',
   'chat.input.slash.incognito.enabled': 'Incognito mode is now enabled.',
@@ -229,7 +237,7 @@ export const chat = {
   'chat.input.slash.help.name': 'Help',
   'chat.input.slash.help.description': 'Show available slash commands.',
   'chat.input.slash.help.executed':
-    'Type / to browse commands. Built-in: /new, /clear, /incognito, /init, /restart, /help.',
+    'Type / to browse commands. Built-in: /new, /clear, /compact, /incognito, /init, /restart, /help.',
   'chat.input.slash.init.name': 'Init IKI.md',
   'chat.input.slash.init.description':
     'Create project agent instructions (IKI.md) in the current workspace.',

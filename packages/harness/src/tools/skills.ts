@@ -62,8 +62,15 @@ const getSkillRootsInternal = (workspacePath?: string): Array<{ source: SkillSou
   return roots;
 };
 
-export const getSkillRootsForUi = (workspacePath?: string): Array<{ source: SkillSource; path: string }> =>
-  getSkillRootsInternal(workspacePath).map(root => ({ source: root.source, path: root.root }));
+export const getSkillRootsForUi = (
+  workspacePathOrOptions?: string | { workspacePath?: string }
+): Array<{ source: SkillSource; path: string }> => {
+  const workspacePath =
+    typeof workspacePathOrOptions === 'string'
+      ? workspacePathOrOptions
+      : workspacePathOrOptions?.workspacePath;
+  return getSkillRootsInternal(workspacePath).map(root => ({ source: root.source, path: root.root }));
+};
 
 const getSkillRootPath = (source: SkillSource, workspacePath?: string): string =>
   getSkillRootsInternal(workspacePath).find(entry => entry.source === source)?.root ??

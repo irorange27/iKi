@@ -119,7 +119,7 @@
       </div>
 
       <p class="card-help">{{ t('settings.network.diagnostics.usesDraft') }}</p>
-      <p v-if="proxyValidationError" class="tasks-error">{{ proxyValidationError }}</p>
+      <p v-if="proxyValidationError" class="error-text">{{ proxyValidationError }}</p>
 
       <div v-if="diagnostic" class="network-diagnostic-summary" :class="summaryToneClass">
         <div class="network-diagnostic-summary-title">{{ summaryTitle }}</div>
@@ -433,7 +433,7 @@ const runNetworkTest = async () => {
   justify-content: center;
   height: 26px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 52%, transparent);
+  border: 0.5px solid var(--border-color);
   border-radius: 999px;
   background: var(--bg-primary);
   color: var(--text-secondary);
@@ -451,30 +451,30 @@ const runNetworkTest = async () => {
 
 .network-diagnostic-summary {
   margin-top: 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
   padding: 12px 14px;
   background: var(--bg-primary);
 }
 
 .network-diagnostic-summary.is-success {
-  border-color: color-mix(in srgb, var(--success-color) 35%, transparent);
-  background: color-mix(in srgb, var(--success-color) 8%, var(--bg-primary));
+  border-color: rgba(var(--success-rgb), 0.3);
+  background: rgba(var(--success-rgb), 0.08);
 }
 
 .network-diagnostic-summary.is-warning {
-  border-color: color-mix(in srgb, var(--warning-color) 35%, transparent);
-  background: color-mix(in srgb, var(--warning-color) 8%, var(--bg-primary));
+  border-color: rgba(var(--warning-rgb), 0.3);
+  background: rgba(var(--warning-rgb), 0.08);
 }
 
 .network-diagnostic-summary.is-error {
-  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
-  background: color-mix(in srgb, var(--danger-color) 8%, var(--bg-primary));
+  border-color: rgba(var(--danger-rgb), 0.3);
+  background: rgba(var(--danger-rgb), 0.08);
 }
 
 .network-diagnostic-summary-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -482,7 +482,7 @@ const runNetworkTest = async () => {
   margin-top: 4px;
   font-size: 12px;
   color: var(--text-secondary);
-  line-height: 1.5;
+  line-height: 18px;
 }
 
 .network-probe-list {
@@ -492,18 +492,18 @@ const runNetworkTest = async () => {
 }
 
 .network-probe-card {
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
   padding: 11px 13px;
   background: var(--bg-primary);
 }
 
 .network-probe-card.is-success {
-  border-color: color-mix(in srgb, var(--success-color) 32%, transparent);
+  border-color: rgba(var(--success-rgb), 0.3);
 }
 
 .network-probe-card.is-error {
-  border-color: color-mix(in srgb, var(--danger-color) 32%, transparent);
+  border-color: rgba(var(--danger-rgb), 0.3);
 }
 
 .network-probe-header {
@@ -519,7 +519,7 @@ const runNetworkTest = async () => {
 
 .network-probe-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -537,8 +537,8 @@ const runNetworkTest = async () => {
   justify-content: center;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 48%, transparent);
-  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-color);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 11px;
   font-weight: 500;
@@ -552,6 +552,7 @@ const runNetworkTest = async () => {
   margin-top: 8px;
   color: var(--text-muted);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .network-value-badge {
@@ -560,10 +561,11 @@ const runNetworkTest = async () => {
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  border: 0.5px solid var(--border-color);
   color: var(--text-secondary);
   font-size: 11px;
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 840px) {

@@ -171,6 +171,22 @@ module.exports = {
       from: { path: '^packages/im' },
       to: { path: '^packages/desktop/|node_modules/(electron|vue|@vitejs/|@vue/)' },
     },
+    {
+      name: 'web-is-an-outer-shell',
+      comment: '@iki/web is a parallel outer shell; lower packages and desktop must never depend on it.',
+      severity: 'error',
+      from: {
+        path: '^packages/(core|theme|store|session|llm|llm-pi-ai|agent|agent-loop|system-prompt|tools|harness|desktop|im)/src',
+      },
+      to: { path: '^packages/web/' },
+    },
+    {
+      name: 'web-stays-pure',
+      comment: '@iki/web is pure Node/TS — no Electron/Vue/Vite or desktop shell imports.',
+      severity: 'error',
+      from: { path: '^packages/web' },
+      to: { path: '^packages/desktop/|node_modules/(electron|vue|@vitejs/|@vue/)' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

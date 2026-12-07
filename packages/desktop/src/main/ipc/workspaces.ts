@@ -3,8 +3,11 @@ import path from 'node:path';
 import { dialog, ipcMain } from 'electron';
 
 import * as workspaceDb from '@iki/store/workspaces';
-import { getThreadWorkspaceSelection } from '@iki/harness/workspaces/thread_workspace';
-import { createPrefixedId } from '@iki/core/utils/id';
+import {
+  ensureWorkspaceForPath,
+  getThreadWorkspaceSelection,
+  resolveWorkspaceById,
+} from '@iki/harness/workspaces/thread_workspace';
 
 const AGENT_INSTRUCTIONS_FILE = 'IKI.md';
 
@@ -29,42 +32,11 @@ export const registerWorkspacesIpc = (): void => {
   if (workspacesIpcRegistered) return;
   workspacesIpcRegistered = true;
 
-  const createWorkspaceId = () => createPrefixedId('workspace');
-
-  const normalizeDirectoryPath = async (inputPath: string): Promise<string> => {
-    const resolvedPath = path.resolve(inputPath);
-    try {
-      return await fs.realpath(resolvedPath);
-    } catch {
-      return resolvedPath;
-    }
-  };
-
-  const createWorkspaceFromPath = async (rawPath: string) => {
-    const normalizedPath = await normalizeDirectoryPath(rawPath);
-    const existing = workspaceDb.getWorkspaceByPath(normalizedPath);
-    if (existing) {
-      if (!existing.show_in_list) {
-        workspaceDb.updateWorkspace(existing.id, { show_in_list: true });
-        return workspaceDb.getWorkspace(existing.id);
-      }
-      return existing;
-    }
-
-    const workspaceId = createWorkspaceId();
-    const workspaceName = path.basename(normalizedPath) || normalizedPath;
-    workspaceDb.addWorkspace({
-      id: workspaceId,
-      path: normalizedPath,
-      name: workspaceName,
-      is_temporary: false,
-      show_in_list: true,
-    });
-    return workspaceDb.getWorkspace(workspaceId);
-  };
-
   ipcMain.handle('workspaces:list', () => workspaceDb.getWorkspaces());
   ipcMain.handle('workspaces:getVisible', () => workspaceDb.getVisibleWorkspaces());
+  ipcMain.handle('workspaces:getById', (_event, id: string) =>
+    resolveWorkspaceById(String(id ?? ''))
+  );
   ipcMain.handle('workspaces:pickDirectory', async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openDirectory', 'createDirectory'],
@@ -76,7 +48,7 @@ export const registerWorkspacesIpc = (): void => {
       return null;
     }
 
-    return await createWorkspaceFromPath(result.filePaths[0]);
+    return ensureWorkspaceForPath(result.filePaths[0]!, { showInList: true });
   });
 
   ipcMain.handle('workspaces:init-agent-instructions', async (_event, threadId: string) => {

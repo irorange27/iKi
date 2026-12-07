@@ -1,10 +1,12 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 import * as chatThreadDb from '@iki/store/chat_thread';
 import * as workspaceDb from '@iki/store/workspaces';
 import type { Workspace } from '@iki/core/types/chat';
 import { getUserDataPath } from '@iki/core/platform';
+import { createPrefixedId } from '@iki/core/utils/id';
 import { resolveThreadWorkMode } from './thread_mode';
 
 export type ThreadWorkspaceSelection = {
@@ -178,3 +180,114 @@ export const buildThreadWorkspaceSystemMessage = (threadId?: string | null): str
   buildWorkspaceSystemMessageForSelection(
     ensureThreadWorkspaceSelection(threadId) ?? getThreadWorkspaceSelection(threadId)
   );
+
+export type EnsureWorkspaceOptions = {
+  /** Whether to show this workspace in the UI workspace list (default: true). */
+  showInList?: boolean;
+  /** Throw if the path does not exist or is not a directory (default: false). */
+  requireDirectory?: boolean;
+};
+
+const canonicalizeWorkspacePath = (rawPath: string): string => {
+  const trimmed = typeof rawPath === 'string' ? rawPath.trim() : '';
+  if (!trimmed) {
+    throw new Error('Workspace path is required');
+  }
+  const expanded = trimmed.replace(/^~(?=$|\/|\\)/, os.homedir());
+  const resolved = path.resolve(expanded);
+  try {
+    return fs.realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+};
+
+export const resolveWorkspaceById = (workspaceId: string): Workspace | null => {
+  const normalized = normalizeWorkspaceId(workspaceId);
+  if (!normalized) return null;
+  return workspaceDb.getWorkspace(normalized);
+};
+
+export const ensureWorkspaceForPath = (
+  rawPath: string,
+  options?: EnsureWorkspaceOptions
+): Workspace => {
+  const normalizedPath = canonicalizeWorkspacePath(rawPath);
+  if (options?.requireDirectory) {
+    const stat = fs.statSync(normalizedPath);
+    if (!stat.isDirectory()) {
+      throw new Error(`Not a directory: ${normalizedPath}`);
+    }
+  } else if (fs.existsSync(normalizedPath)) {
+    const stat = fs.statSync(normalizedPath);
+    if (!stat.isDirectory()) {
+      throw new Error(`Not a directory: ${normalizedPath}`);
+    }
+  }
+
+  const showInList = options?.showInList ?? true;
+  let existing = workspaceDb.getWorkspaceByPath(normalizedPath);
+  if (!existing) {
+    for (const candidate of workspaceDb.getWorkspaces()) {
+      if (!candidate.path) continue;
+      try {
+        if (canonicalizeWorkspacePath(candidate.path) === normalizedPath) {
+          existing = candidate;
+          break;
+        }
+      } catch {
+        // Ignore malformed persisted paths.
+      }
+    }
+  }
+
+  if (existing) {
+    if (showInList && !existing.show_in_list) {
+      workspaceDb.updateWorkspace(existing.id, { show_in_list: true });
+      return workspaceDb.getWorkspace(existing.id) ?? { ...existing, show_in_list: true };
+    }
+    return existing;
+  }
+
+  const workspaceId = createPrefixedId('workspace');
+  const workspaceName = path.basename(normalizedPath) || normalizedPath;
+  workspaceDb.addWorkspace({
+    id: workspaceId,
+    path: normalizedPath,
+    name: workspaceName,
+    is_temporary: false,
+    show_in_list: showInList,
+  });
+  const created = workspaceDb.getWorkspace(workspaceId);
+  if (!created) {
+    throw new Error(`Failed to persist workspace for path: ${normalizedPath}`);
+  }
+  return created;
+};
+
+export const bindThreadWorkspace = (
+  threadId: string,
+  rawPath: string,
+  options?: EnsureWorkspaceOptions
+): ThreadWorkspaceSelection => {
+  const normalizedThreadId = normalizeThreadId(threadId);
+  if (!normalizedThreadId) {
+    throw new Error('Thread ID is required to bind a workspace');
+  }
+  const workspace = ensureWorkspaceForPath(rawPath, options);
+  const thread = chatThreadDb.getChatThread(normalizedThreadId);
+  if (thread) {
+    const currentId = normalizeWorkspaceId(thread.workspace_id);
+    if (currentId !== workspace.id || thread.work_mode !== 'work') {
+      chatThreadDb.updateChatThread(normalizedThreadId, {
+        workspace_id: workspace.id,
+        work_mode: 'work',
+      });
+    }
+  }
+  return {
+    threadId: normalizedThreadId,
+    workspaceId: workspace.id,
+    workspace,
+  };
+};

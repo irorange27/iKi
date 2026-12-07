@@ -38,9 +38,12 @@ const isMcpToolFromAllowedServer = (
   allowedServerIds: Set<string> | null
 ): boolean => {
   if (tool.source?.kind !== 'mcp') return true;
-  if (!allowedServerIds) return false;
   const serverId = typeof tool.source?.id === 'string' ? tool.source.id.trim() : '';
-  return serverId.length > 0 && allowedServerIds.has(serverId);
+  if (!serverId) return false;
+  // Distinguish `undefined` (`allowedServerIds === null`, all connected/registered servers)
+  // from explicit `[]` (empty Set, no MCP servers allowed) — matching `mcp/catalog.ts`.
+  if (allowedServerIds === null) return true;
+  return allowedServerIds.has(serverId);
 };
 
 const getRegisteredToolMetadata = (autoApproveToolRequests: boolean) =>

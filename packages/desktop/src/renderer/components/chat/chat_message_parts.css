@@ -15,12 +15,12 @@
   gap: 5px;
   min-height: 22px;
   max-width: min(100%, 240px);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 16%, transparent);
+  border: 0.5px solid rgba(var(--accent-rgb), 0.22);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-color) 8%, transparent);
+  background: rgba(var(--accent-rgb), 0.1);
   padding: 2px 7px 2px 6px;
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.1;
   letter-spacing: 0.01em;
 }
@@ -45,21 +45,21 @@
 }
 
 .message-invocation-token--skill {
-  color: color-mix(in srgb, var(--accent-color) 88%, var(--text-primary));
-  border-color: color-mix(in srgb, var(--accent-color) 20%, transparent);
-  background: color-mix(in srgb, var(--accent-color) 10%, transparent);
+  color: var(--accent-color);
+  border-color: rgba(var(--accent-rgb), 0.24);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .message-invocation-token--prompt {
-  color: color-mix(in srgb, var(--accent-color) 74%, var(--text-primary));
-  border-color: color-mix(in srgb, var(--accent-color) 16%, transparent);
-  background: color-mix(in srgb, var(--accent-color) 7%, transparent);
+  color: var(--accent-color);
+  border-color: rgba(var(--accent-rgb), 0.18);
+  background: rgba(var(--accent-rgb), 0.08);
 }
 
 .message-invocation-token--command {
-  color: color-mix(in srgb, var(--warning-color) 82%, var(--text-primary));
-  border-color: color-mix(in srgb, var(--warning-color) 20%, transparent);
-  background: color-mix(in srgb, var(--warning-color) 9%, transparent);
+  color: var(--warning-color);
+  border-color: rgba(var(--warning-rgb), 0.24);
+  background: rgba(var(--warning-rgb), 0.1);
 }
 
 .chat-message-parts.user .message-invocation-token {
@@ -151,9 +151,14 @@
   list-style: none;
   cursor: pointer;
   user-select: none;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12.5px;
   font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.message-reasoning-summary:hover {
+  color: var(--text-secondary);
 }
 
 .message-reasoning-summary::-webkit-details-marker {
@@ -164,7 +169,7 @@
   width: 13px;
   height: 13px;
   flex: 0 0 auto;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   transition: transform 0.18s ease;
   transform: rotate(-90deg);
 }
@@ -191,13 +196,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 400;
-  color: color-mix(in srgb, var(--text-secondary) 80%, transparent);
+  color: var(--text-muted);
 }
 
 .message-reasoning-body {
-  padding: 2px 0 6px;
+  margin: 4px 0 4px 6px;
+  padding: 2px 0 4px 14px;
+  border-left: 1.5px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.65;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -227,7 +234,7 @@
   margin: 1.2em 0 0.6em;
   line-height: 1.4;
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .message-text.markdown-content :deep(h1) {
@@ -263,26 +270,35 @@
 }
 
 .message-text.markdown-content :deep(blockquote) {
-  margin: 0.95em 0;
-  padding: 0.5em 0.9em;
-  border-left: 3px solid var(--accent-color);
-  border-radius: 0 8px 8px 0;
-  background: var(--bg-secondary);
+  margin: 0.9em 0;
+  padding: 0.3em 0 0.3em 1em;
+  border-left: 2px solid var(--border-strong);
+  border-radius: 0;
+  background: transparent;
   color: var(--text-secondary);
+}
+
+.message-text.markdown-content :deep(img) {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75em 0;
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
 }
 
 .message-text.markdown-content :deep(a) {
   color: var(--accent-color);
   text-decoration: none;
-  border-bottom: 1px dashed color-mix(in srgb, var(--accent-color) 55%, transparent);
+  border-bottom: 1px dotted transparent;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .message-text.markdown-content :deep(a:hover) {
   color: var(--accent-hover);
-  border-bottom-color: var(--accent-hover);
+  border-bottom-color: currentColor;
 }
 
 .chat-message-parts.user .message-text.markdown-content :deep(a) {
@@ -310,28 +326,34 @@
 .message-text.markdown-content :deep(hr) {
   margin: 1.1em 0;
   border: 0;
-  border-top: 1px solid var(--border-color);
+  border-top: 0.5px solid var(--border-subtle);
 }
 
 .message-text.markdown-content :deep(table) {
   width: 100%;
-  margin: 0.9em 0;
+  margin: 0.95em 0;
   border-collapse: collapse;
-  font-size: 0.93em;
+  font-size: 0.92em;
 }
 
 .message-text.markdown-content :deep(th),
 .message-text.markdown-content :deep(td) {
-  padding: 0.45em 0.65em;
-  border: 1px solid var(--border-color);
+  padding: 0.55em 0.75em;
+  border: 0;
+  border-bottom: 0.5px solid var(--border-subtle);
   text-align: left;
   vertical-align: top;
 }
 
 .message-text.markdown-content :deep(th) {
-  background: var(--bg-tertiary);
+  border-bottom: 0.5px solid var(--border-color);
+  background: transparent;
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.message-text.markdown-content :deep(tbody tr:last-child td) {
+  border-bottom: 0;
 }
 
 .message-text.markdown-content :deep(p:last-child) {
@@ -340,20 +362,20 @@
 
 .message-text.markdown-content :deep(pre) {
   margin: 10px 0;
-  padding: 12px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-base);
+  padding: 12px 14px;
+  background: var(--bg-code);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 14px;
   overflow-x: auto;
 }
 
 .message-text.markdown-content :deep(code) {
   font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--control-radius-sm);
-  padding: 1px 6px;
+  font-size: 0.88em;
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 1px 5px;
 }
 
 .message-text.markdown-content :deep(pre code) {
@@ -362,28 +384,26 @@
   border: none;
   border-radius: 0;
   padding: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--text-primary);
 }
 
 .message-text.markdown-content :deep(.md-code-block) {
-  margin: 10px 0;
-  border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
-  border-radius: var(--radius-base);
+  margin: 12px 0;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 14px;
   overflow: hidden;
-  background: var(--bg-secondary);
+  background: var(--bg-code);
 }
 
-/* Quiet code-block chrome, aligned with the reasoning row style: the language
-   tag shrinks into the corner and the copy action only reveals on hover. */
 .message-text.markdown-content :deep(.md-code-header) {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 5px 10px 0;
-  background: transparent;
-  border-bottom: none;
+  padding: 6px 10px 6px 14px;
+  background: var(--bg-code-header);
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .message-text.markdown-content :deep(.md-code-lang) {
@@ -397,21 +417,21 @@
 }
 
 .message-text.markdown-content :deep(.md-code-copy-btn) {
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
   color: var(--text-muted);
   width: 24px;
   height: 24px;
-  border-radius: var(--control-radius-sm);
+  border-radius: 6px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  opacity: 0;
+  opacity: 0.72;
   transition:
     opacity 0.15s ease,
-    color 0.2s ease,
-    background 0.2s ease;
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .message-text.markdown-content :deep(.md-code-block:hover) .md-code-copy-btn,
@@ -422,11 +442,11 @@
 
 .message-text.markdown-content :deep(.md-code-copy-btn:hover) {
   color: var(--text-primary);
-  background: var(--bg-tertiary);
+  background: var(--bg-hover);
 }
 
 .message-text.markdown-content :deep(.md-code-copy-btn[data-copied='true']) {
-  color: var(--success-color, var(--accent-color));
+  color: var(--status-success-color);
 }
 
 .message-text.markdown-content :deep(.md-code-copy-btn svg) {
@@ -436,7 +456,7 @@
 
 .message-text.markdown-content :deep(.md-code-block pre) {
   margin: 0;
-  padding: 4px 12px 10px;
+  padding: 10px 14px 12px;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -512,13 +532,106 @@
 }
 
 .message-file-image {
-  max-width: 320px;
+  max-width: 360px;
   max-height: 320px;
   border-radius: 12px;
-  border: 1px solid var(--border-color);
+  border: 0.5px solid var(--border-subtle);
   object-fit: contain;
   display: block;
-  cursor: pointer;
+  cursor: zoom-in;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.message-file-open:hover .message-file-image {
+  border-color: var(--border-strong);
+}
+
+.message-media-card {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(100%, 480px);
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+.message-media-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.message-media-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.message-media-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message-media-audio {
+  width: min(100%, 340px);
+  height: 34px;
+}
+
+.message-media-video {
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 8px;
+  background: var(--bg-primary);
+}
+
+.message-media-caption {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.message-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(100%, 380px);
+  padding: 7px 11px;
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 12px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.message-file-chip:hover {
+  border-color: var(--border-color);
+  background: var(--bg-hover);
+}
+
+.message-file-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.message-file-chip-type {
+  flex: none;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
 }
 
 @media (max-width: 768px) {

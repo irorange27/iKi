@@ -1,6 +1,3 @@
-import { execFileSync } from 'node:child_process';
-import os from 'node:os';
-import { randomUUID } from 'node:crypto';
 import { stdin as input, stdout as output } from 'node:process';
 import {
   CombinedAutocompleteProvider,
@@ -18,14 +15,11 @@ import {
 } from '@earendil-works/pi-tui';
 import type { ChatStreamTarget } from '@iki/harness/thread_session';
 import { rebuildThreadViewFromEvents } from '@iki/harness/thread_session/session_log';
-import { buildCoordinatorSystemPrompt } from '@iki/harness/swarm';
-import { getBuiltinToolNames } from '@iki/harness/tools';
 import { formatSwarmBadge, formatSwarmBoardEntryLine } from './swarm_commands';
 import {
   accumulateUsageTotals,
   buildSlashCommands,
   countThreadTurnsAndSteps,
-  createWorkspaceSelection,
   ensureThreadExists,
   executeSlashCommand,
   extractTurnTokenUsage,
@@ -37,9 +31,11 @@ import {
   type TurnTokenUsage,
   type UsageTotals,
 } from './commands';
+import { buildTurnStreamRequest, formatDisplayPath, resolveGitBranch } from './thread_state';
 import { copyToClipboard, readClipboardFilePaths, readClipboardText } from './clipboard';
 import { cliMarkdownTheme, cliTheme, createCliEditorTheme } from './theme';
 import { JobLiveTracker, LiveActivityStrip, SwarmLiveTracker } from './live_monitor';
+import { extractUiText, startCliExternalSync } from './live_sync';
 import { LiveWatchController } from './live_views';
 import { runPipedInteractiveCli } from './piped';
 import { createInteractiveRexSession, syncProgramStatusEnv } from './rex_protocol';
@@ -47,76 +43,9 @@ import { createTuiPickers } from './tui_pickers';
 import { CliFooter, TurnView } from './turn_view';
 import { readCachedUpdateNotice } from './updater';
 
-export { createWorkspaceSelection, type InteractiveCliState } from './commands';
+export { type InteractiveCliState } from './commands';
 
 const SENDER_ID = 1;
-
-const resolveGitBranch = (cwd?: string): string | null => {
-  if (!cwd) return null;
-  try {
-    const branch = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {
-      cwd,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 800,
-    }).trim();
-    return branch || null;
-  } catch {
-    return null;
-  }
-};
-
-const formatDisplayPath = (targetPath?: string): string => {
-  if (!targetPath) return '';
-  const home = os.homedir();
-  return targetPath === home || targetPath.startsWith(`${home}/`)
-    ? `~${targetPath.slice(home.length)}`
-    : targetPath;
-};
-
-const buildTurnStreamRequest = (state: InteractiveCliState, prompt: string) => {
-  const history = state.chatService.listMessages(state.threadId);
-  const userMessage = {
-    id: `msg_${randomUUID()}`,
-    role: 'user' as const,
-    parts: [{ type: 'text' as const, text: prompt }],
-  };
-  const activeSwarm = state.swarmManager?.getSwarmForThread(state.threadId);
-  const effectiveTools = activeSwarm
-    ? [...new Set([...(state.tools ?? getBuiltinToolNames()), 'swarm'])]
-    : state.tools;
-  const connectedMcpIds = state.mcpServerIds ?? state.mcpManager?.getConnectedServerIds() ?? [];
-  return {
-    threadId: state.threadId,
-    providerType: state.providerType,
-    ...(state.providerId ? { providerId: state.providerId } : {}),
-    model: state.model,
-    ...(effectiveTools ? { tools: effectiveTools } : {}),
-    ...(connectedMcpIds.length > 0 ? { mcpServerIds: connectedMcpIds } : {}),
-    ...(activeSwarm ? { extraSystemPrompt: buildCoordinatorSystemPrompt(activeSwarm.id) } : {}),
-    ...(state.skills ? { skillIds: state.skills } : {}),
-    skillMode: state.skillMode,
-    ...(state.workspace
-      ? { workspaceSelection: createWorkspaceSelection(state.threadId, state.workspace) }
-      : {}),
-    messages: [...history, userMessage],
-  };
-};
-
-const extractUiText = (parts: unknown): string => {
-  if (!Array.isArray(parts)) return '';
-  return parts
-    .filter(
-      (part): part is { type: string; text: string } =>
-        Boolean(part) &&
-        typeof part === 'object' &&
-        (part as { type?: unknown }).type === 'text' &&
-        typeof (part as { text?: unknown }).text === 'string'
-    )
-    .map(part => part.text)
-    .join('\n')
-    .trim();
-};
 
 const styleBannerLine = (line: string): string => {
   if (line.startsWith('[') && line.endsWith(']')) return cliTheme.bold(cliTheme.accent(line));
@@ -296,17 +225,8 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
     tui.requestRender();
   };
 
-  const renderResumedTail = (threadId: string) => {
-    const view = rebuildThreadViewFromEvents(threadId);
-    const tail = view.messages.slice(-6);
-    if (tail.length === 0) return;
-    if (view.messages.length > tail.length) {
-      transcript.addChild(
-        new Text(cliTheme.dim(`... (${view.messages.length - tail.length} earlier message(s))`), 1, 0)
-      );
-      transcript.addChild(new Spacer(1));
-    }
-    for (const msg of tail) {
+  const appendPersistedMessages = (messages: ReadonlyArray<{ role: string; parts?: unknown }>) => {
+    for (const msg of messages) {
       if (msg.role === 'user') {
         const text = extractUiText(msg.parts);
         if (!text) continue;
@@ -319,6 +239,19 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
         transcript.addChild(new Spacer(1));
       }
     }
+  };
+
+  const renderResumedTail = (threadId: string) => {
+    const view = rebuildThreadViewFromEvents(threadId);
+    const tail = view.messages.slice(-6);
+    if (tail.length === 0) return;
+    if (view.messages.length > tail.length) {
+      transcript.addChild(
+        new Text(cliTheme.dim(`... (${view.messages.length - tail.length} earlier message(s))`), 1, 0)
+      );
+      transcript.addChild(new Spacer(1));
+    }
+    appendPersistedMessages(tail);
   };
 
   await appendBanner();
@@ -408,10 +341,46 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
   }, 1000);
   liveTimer.unref();
 
+  const reloadTranscriptView = async () => {
+    tui.resetTextSelection();
+    transcript.clear();
+    turnViews.length = 0;
+    await appendBanner();
+    renderResumedTail(state.threadId);
+    transcriptScroll.scrollToEnd();
+    rex.onThreadIdle();
+    refreshFooter();
+    tui.requestRender();
+  };
+
+  const externalSync = startCliExternalSync({
+    state,
+    isBusy: () => activeTurn,
+    onAppendMessages: messages => {
+      if (stopped) return;
+      appendPersistedMessages(messages);
+      transcriptScroll.scrollToEnd();
+      rex.syncResume();
+      refreshFooter();
+      tui.requestRender();
+    },
+    onFullReload: () => {
+      if (stopped) return;
+      void reloadTranscriptView();
+    },
+    onMetadataChanged: () => {
+      if (stopped) return;
+      rex.syncResume();
+      refreshFooter();
+      tui.requestRender();
+    },
+  });
+
   const stopAll = () => {
     if (stopped) return;
     stopped = true;
     clearInterval(liveTimer);
+    externalSync.dispose();
     stopSwarmBoardSub?.();
     stopSwarmStateSub?.();
     stopTrackerChange();
@@ -532,6 +501,7 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       transcript.addChild(new Spacer(1));
       rex.onTurnFinish({ success: false, error: message });
     } finally {
+      externalSync.snapshot();
       activeTurn = false;
       editor.disableSubmit = false;
       refreshFooter();
@@ -570,13 +540,8 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
     appendInfoBlock,
     flash: (msg, ms) => tui.flash(msg, ms),
     onThreadSwitched: async () => {
-      tui.resetTextSelection();
-      transcript.clear();
-      turnViews.length = 0;
-      await appendBanner();
-      renderResumedTail(state.threadId);
-      transcriptScroll.scrollToEnd();
-      rex.onThreadIdle();
+      externalSync.snapshot();
+      await reloadTranscriptView();
     },
   });
 
@@ -644,6 +609,11 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       );
       await runTurn(outcome.prompt);
       return;
+    } else if (outcome.kind === 'sync') {
+      watchController?.returnToMain();
+      externalSync.snapshot();
+      await reloadTranscriptView();
+      tui.flash('Synced thread from disk', 1800);
     } else if (outcome.kind === 'clear') {
       watchController?.returnToMain();
       tui.resetTextSelection();
@@ -654,13 +624,8 @@ const runTuiInteractiveCli = async (state: InteractiveCliState): Promise<void> =
       rex.onThreadIdle();
     } else if (state.threadId !== previousThreadId) {
       watchController?.returnToMain();
-      tui.resetTextSelection();
-      transcript.clear();
-      turnViews.length = 0;
-      await appendBanner();
-      renderResumedTail(state.threadId);
-      transcriptScroll.scrollToEnd();
-      rex.onThreadIdle();
+      externalSync.snapshot();
+      await reloadTranscriptView();
     } else if (outcome.kind === 'handled') {
       watchController?.returnToMain();
       appendInfoBlock(outcome.lines, cliTheme.muted);

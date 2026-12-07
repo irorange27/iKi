@@ -21,6 +21,7 @@ import {
   type ProviderConfig,
 } from '@iki/core/domain/models';
 import { storeRoot } from './collection';
+import { atomicWriteFileSync, withFileLockSync } from './file_lock';
 
 const CONFIG_FILE = 'models.toml';
 
@@ -49,10 +50,9 @@ const readConfig = (): ModelsConfig => {
 
 const writeConfig = (config: ModelsConfig): void => {
   const file = configPath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
   // smol-toml omits null/undefined members, which is how the schema's nullable
   // capability overrides become "unset" in a format that has no null.
-  fs.writeFileSync(file, stringify(config));
+  atomicWriteFileSync(file, stringify(config), { mode: 0o600 });
 };
 
 export const getProviders = (): Provider[] =>
@@ -63,22 +63,23 @@ export const getProvider = (id: string): Provider | null => {
   return stored ? toProvider(id, stored) : null;
 };
 
-export const addProvider = (provider: ProviderDeclaration): Provider => {
-  const config = readConfig();
-  const declaration: ProviderConfig = {
-    name: provider.name,
-    type: provider.type,
-    apiKey: provider.apiKey,
-    baseUrl: provider.baseUrl ?? '',
-    enabled: provider.enabled ?? false,
-    models: provider.models ?? [],
-    availableModels: provider.availableModels ?? [],
-    modelOptions: provider.modelOptions ?? {},
-    ...(provider.isResponseApi === true ? { isResponseApi: true } : {}),
-  };
-  writeConfig({ providers: { ...config.providers, [provider.id]: declaration } });
-  return { ...declaration, id: provider.id };
-};
+export const addProvider = (provider: ProviderDeclaration): Provider =>
+  withFileLockSync(configPath(), () => {
+    const config = readConfig();
+    const declaration: ProviderConfig = {
+      name: provider.name,
+      type: provider.type,
+      apiKey: provider.apiKey,
+      baseUrl: provider.baseUrl ?? '',
+      enabled: provider.enabled ?? false,
+      models: provider.models ?? [],
+      availableModels: provider.availableModels ?? [],
+      modelOptions: provider.modelOptions ?? {},
+      ...(provider.isResponseApi === true ? { isResponseApi: true } : {}),
+    };
+    writeConfig({ providers: { ...config.providers, [provider.id]: declaration } });
+    return { ...declaration, id: provider.id };
+  });
 
 /** Merge a partial update into one declaration; `id` is immutable. */
 export const updateProvider = (id: string, patch: Partial<Provider>): Provider | null => {
@@ -86,19 +87,23 @@ export const updateProvider = (id: string, patch: Partial<Provider>): Provider |
   void _ignored;
   if (Object.keys(changes).length === 0) return null;
 
-  const config = readConfig();
-  const current = config.providers[id];
-  if (!current) return null;
+  return withFileLockSync(configPath(), () => {
+    const config = readConfig();
+    const current = config.providers[id];
+    if (!current) return null;
 
-  const next: ProviderConfig = { ...current, ...changes };
-  writeConfig({ providers: { ...config.providers, [id]: next } });
-  return { ...next, id };
+    const next: ProviderConfig = { ...current, ...changes };
+    writeConfig({ providers: { ...config.providers, [id]: next } });
+    return { ...next, id };
+  });
 };
 
 export const deleteProvider = (id: string): void => {
-  const config = readConfig();
-  if (!(id in config.providers)) return;
-  const { [id]: _removed, ...providers } = config.providers;
-  void _removed;
-  writeConfig({ providers });
+  withFileLockSync(configPath(), () => {
+    const config = readConfig();
+    if (!(id in config.providers)) return;
+    const { [id]: _removed, ...providers } = config.providers;
+    void _removed;
+    writeConfig({ providers });
+  });
 };

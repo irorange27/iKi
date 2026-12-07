@@ -1,4 +1,4 @@
-import { commitRows, readRows } from './collection';
+import { commitRows, readRows, withCollectionLock } from './collection';
 import { clampNonNegativeInteger, clampNonNegativeNumber } from '@iki/core/utils/text';
 import type {
   ChatUsageDailyPoint,
@@ -110,9 +110,11 @@ export const addChatUsageEvent = (
     metadata: typeof input.metadata === 'string' && input.metadata.trim() ? input.metadata : '{}',
     created_at: input.created_at,
   };
-  const rows = readRows<ChatUsageEvent>(COLLECTION);
-  rows.push(row);
-  commitRows(COLLECTION, rows);
+  withCollectionLock(COLLECTION, () => {
+    const rows = readRows<ChatUsageEvent>(COLLECTION);
+    rows.push(row);
+    commitRows(COLLECTION, rows);
+  });
   return { changes: 1, lastInsertRowid: 0 };
 };
 

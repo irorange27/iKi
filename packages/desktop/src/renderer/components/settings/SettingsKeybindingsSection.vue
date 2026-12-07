@@ -65,7 +65,7 @@ const updateKeybinding = <K extends keyof AppConfig['keybindings']>(key: K, valu
   justify-content: space-between;
   gap: 16px;
   padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .keybinding-row:last-child {
@@ -80,20 +80,24 @@ const updateKeybinding = <K extends keyof AppConfig['keybindings']>(key: K, valu
 
 .keybinding-input {
   width: 160px;
-  height: 30px;
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 62%, transparent);
-  border-radius: var(--control-radius);
+  height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 12px;
   text-align: center;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .keybinding-input:focus {
   outline: none;
   border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 18%, transparent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 </style>

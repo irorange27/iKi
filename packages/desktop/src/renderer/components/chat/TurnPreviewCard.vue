@@ -112,10 +112,12 @@ const cardStyle = computed(() => {
   display: flex;
   flex-direction: column;
   padding: 10px 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: 0 14px 36px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  background: var(--bg-popover);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--elevation-panel);
   cursor: pointer;
 }
 

@@ -1,31 +1,33 @@
-/* ── Unified Settings Design System (Apple System Settings / Linear) ───────
- * Grouped inset cards on the canvas, subtle hairlines between rows inside
- * each group, quiet 12px/13px typography, and compact 30px desktop controls.
+/* ── Unified Settings Design System (DSH / Base46 Semantic Tokens) ────────
+ * Clean inset cards on the canvas, 0.5px alpha hairlines between rows,
+ * restrained weight-500 typography, and consistent 32px desktop controls.
  * ──────────────────────────────────────────────────────────────────────── */
 .config-section {
-  max-width: 780px;
+  width: 100%;
+  max-width: none;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   flex: 1 0 auto;
 }
 
 .settings-card,
 .config-group {
-  background: color-mix(in srgb, var(--bg-secondary) 68%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 14px;
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 16px;
   padding: 16px 18px;
   margin-bottom: 0;
+  box-shadow: none;
 }
 
 .settings-card > h3,
 .config-group > h3,
 .card-title {
   margin: 0 0 4px;
-  font-size: 13px;
-  line-height: 19px;
-  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -36,22 +38,24 @@
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 18px;
+  font-weight: 400;
   color: var(--text-muted);
 }
 
 .input-label {
   display: block;
-  padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 18px;
   font-weight: 500;
 }
 
 .settings-card > .settings-select,
 .config-group > .settings-select {
-  padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  padding: 10px 0;
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .input-label .settings-select {
@@ -83,8 +87,8 @@
   width: 100%;
   padding: 6px 10px;
   margin-top: 6px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 62%, transparent);
-  border-radius: var(--control-radius);
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 13px;
@@ -109,7 +113,7 @@
 .input-label textarea:focus {
   outline: none;
   border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 18%, transparent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .input-label textarea {
@@ -131,6 +135,7 @@
   color: var(--text-muted);
   font-size: 12px;
   line-height: 18px;
+  font-weight: 400;
 }
 
 .card-help {
@@ -157,11 +162,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 30px;
-  min-height: 30px;
+  height: 32px;
+  min-height: 32px;
   padding: 0 12px;
-  border-radius: var(--control-radius);
-  font-size: 12px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
@@ -175,47 +180,51 @@
 }
 
 .secondary-btn {
-  background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+  background: transparent;
+  border: 0.5px solid var(--border-strong);
   color: var(--text-primary);
 }
 
 .secondary-btn:hover:not(:disabled) {
   background: var(--bg-hover);
-  border-color: color-mix(in srgb, var(--accent-color) 50%, var(--border-color));
+  border-color: var(--border-strong);
 }
 
 .secondary-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .primary-btn {
-  background: var(--accent-color);
-  border: 1px solid var(--accent-color);
-  color: var(--accent-contrast);
+  background: var(--btn-primary-bg);
+  border: 0;
+  color: var(--btn-primary-fg);
 }
 
 .primary-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
+  background: var(--btn-primary-hover);
 }
 
 .primary-btn:disabled {
-  opacity: 0.6;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .danger-btn {
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--danger-color) 65%, transparent);
+  border: 0.5px solid rgba(var(--danger-rgb), 0.35);
   color: var(--danger-color);
 }
 
 .danger-btn:hover:not(:disabled) {
-  background: var(--danger-color);
-  border-color: var(--danger-color);
-  color: var(--accent-contrast);
+  background: rgba(var(--danger-rgb), 0.12);
+  border-color: rgba(var(--danger-rgb), 0.5);
+  color: var(--danger-color);
+}
+
+.danger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .config-actions {
@@ -226,7 +235,7 @@
 
 .reset-btn {
   background: transparent;
-  border: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+  border: 0.5px solid var(--border-strong);
   color: var(--text-secondary);
 }
 
@@ -248,7 +257,7 @@ input[type='range'] {
   padding: 2px 8px;
   border-radius: 6px;
   background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  border: 0.5px solid var(--border-color);
   color: var(--text-secondary);
   font-size: 11px;
   font-family: var(--font-mono);
@@ -283,7 +292,7 @@ input[type='range'] {
 .slider-hint {
   color: var(--text-muted);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 18px;
   margin: 4px 0 0;
 }
 
@@ -326,7 +335,7 @@ input[type='range'] {
   align-items: center;
   gap: 6px;
   padding: 10px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  border-bottom: 0.5px solid var(--border-subtle);
   width: 100%;
   list-style: none;
   cursor: pointer;

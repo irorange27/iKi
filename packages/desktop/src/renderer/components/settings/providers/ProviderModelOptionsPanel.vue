@@ -206,11 +206,11 @@ const save = () => {
 
 <style scoped>
 .model-options-inline {
-  margin: 4px 0 8px;
+  margin: 4px 10px 10px;
   padding: 14px;
   border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 60%, transparent);
-  background: color-mix(in srgb, var(--bg-primary) 72%, var(--bg-secondary));
+  border: 0.5px solid var(--border-color);
+  background: var(--bg-primary);
 }
 
 .model-options-inline-header {
@@ -219,8 +219,8 @@ const save = () => {
 
 .model-options-inline-title {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -248,9 +248,9 @@ const save = () => {
 
 .provider-field-help {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 18px;
 }
 
 .model-options-error {
@@ -260,7 +260,7 @@ const save = () => {
 .model-options-inline-actions {
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  border-top: 0.5px solid var(--border-subtle);
   display: flex;
   justify-content: flex-end;
   gap: 8px;

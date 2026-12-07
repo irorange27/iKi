@@ -212,6 +212,14 @@ export const chat = {
   'chat.input.slash.clear.description': '清空当前线程上下文。',
   'chat.input.slash.clear.executed': '已清空当前线程上下文。',
   'chat.input.slash.clear.invalidArgs': '`/clear` 后面不需要额外内容。',
+  'chat.input.slash.compact.name': '压缩上下文',
+  'chat.input.slash.compact.description': '总结更早的历史消息以释放上下文空间。',
+  'chat.input.slash.compact.executed': ({ omitted, kept }) =>
+    `已压缩 ${asText(omitted)} 条历史消息（保留最近 ${asText(kept)} 条）。`,
+  'chat.input.slash.compact.skipped': ({ reason }) => `未执行压缩：${asText(reason)}`,
+  'chat.input.slash.compact.noThread': '请先开始对话再使用 /compact。',
+  'chat.input.slash.compact.invalidArgs': '`/compact` 后面不需要额外内容。',
+  'chat.input.slash.compact.failed': ({ error }) => `压缩线程失败：${asText(error)}`,
   'chat.input.slash.incognito.name': '切换无痕',
   'chat.input.slash.incognito.description': '开启、关闭，或切换当前无痕模式。',
   'chat.input.slash.incognito.enabled': '已开启无痕模式。',
@@ -221,7 +229,7 @@ export const chat = {
   'chat.input.slash.help.name': '帮助',
   'chat.input.slash.help.description': '显示可用的斜杠指令。',
   'chat.input.slash.help.executed':
-    '输入 / 可浏览指令。内置指令：/new、/clear、/incognito、/init、/restart、/help。',
+    '输入 / 可浏览指令。内置指令：/new、/clear、/compact、/incognito、/init、/restart、/help。',
   'chat.input.slash.init.name': '初始化 IKI.md',
   'chat.input.slash.init.description': '在当前工作区创建项目 agent 指令文件（IKI.md）。',
   'chat.input.slash.init.created': ({ path }) =>

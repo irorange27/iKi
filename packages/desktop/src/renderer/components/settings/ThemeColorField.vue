@@ -84,43 +84,56 @@ const handleTextBlur = () => {
 
 .theme-color-label {
   display: block;
-  color: var(--text-primary);
-  font-size: 1em;
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
 }
 
 .theme-color-hint {
   display: block;
-  color: var(--text-secondary);
-  font-size: 0.92em;
-  margin-top: 4px;
-  margin-bottom: 10px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  margin-top: 2px;
+  margin-bottom: 6px;
 }
 
 .theme-color-input-shell {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+  gap: 8px;
+  height: 34px;
+  padding: 4px 10px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.theme-color-input-shell:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .theme-color-picker {
-  width: 40px;
-  height: 40px;
+  width: 22px;
+  height: 22px;
   padding: 0;
   border: none;
+  border-radius: 6px;
   background: transparent;
+  cursor: pointer;
 }
 
 .theme-color-input {
   flex: 1;
+  min-width: 0;
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 1em;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
 
 .theme-color-input:focus {

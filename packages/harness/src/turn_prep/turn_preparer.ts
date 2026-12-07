@@ -163,7 +163,7 @@ export const createChatTurnPreparer = (deps: {
       threadId: options.threadId,
       workspaceSelection: options.workspaceSelection,
       mcpCodeMode: mcpExposureMode === 'code',
-      ...(options.mcpServerIds ? { mcpServerIds: options.mcpServerIds } : {}),
+      ...(options.mcpServerIds !== undefined ? { mcpServerIds: options.mcpServerIds } : {}),
       skillIds: options.skillIds,
       skillMode: options.skillMode,
       contextMode: options.experimentalContext?.contextMode,
@@ -179,14 +179,18 @@ export const createChatTurnPreparer = (deps: {
       .map(skill => skill.id)
       .filter((id): id is string => typeof id === 'string' && id.trim().length > 0);
 
+    const explicitToolSelection = Array.isArray(options.tools);
     const { resolvedTools } = await resolveToolNames({
       tools: options.tools,
-      ...(mcpExposureMode === 'direct' ? { mcpServerIds: options.mcpServerIds } : {}),
+      // In `code` mode, top-level MCP tool schemas stay hidden (accessed via `ptc`),
+      // so pass explicit `[]` for auto-selection. In `direct` mode (and explicit tool
+      // lists), forward `options.mcpServerIds` as-is (`undefined` = all connected, `[]` = none).
+      mcpServerIds:
+        mcpExposureMode === 'direct' || explicitToolSelection ? options.mcpServerIds : [],
       inputMessages: finalMessages,
       autoApproveToolRequests,
     });
 
-    const explicitToolSelection = Array.isArray(options.tools);
     const skillRequiredTools = explicitToolSelection
       ? []
       : collectRequiredBuiltinSkillTools(usedSkills);
@@ -200,25 +204,27 @@ export const createChatTurnPreparer = (deps: {
       if (defaultToolRegistry.get('ptc') && !guardedTools.includes('ptc')) {
         guardedTools.push('ptc');
       }
-      if (
-        mcpExposureMode === 'direct' &&
-        Array.isArray(options.mcpServerIds) &&
-        options.mcpServerIds.length > 0
-      ) {
-        const allowedServers = new Set(options.mcpServerIds.map(id => id.trim()).filter(Boolean));
-        const mcpTools = defaultToolRegistry
-          .getToolMetadata()
-          .filter(
-            tool =>
-              tool.source?.kind === 'mcp' &&
-              tool.autoAllowed === true &&
-              typeof tool.source.id === 'string' &&
-              allowedServers.has(tool.source.id)
-          )
-          .map(tool => tool.name)
-          .sort();
-        for (const name of mcpTools) {
-          if (!guardedTools.includes(name)) guardedTools.push(name);
+      if (mcpExposureMode === 'direct') {
+        const allowedServers =
+          options.mcpServerIds !== undefined
+            ? new Set(options.mcpServerIds.map(id => id.trim()).filter(Boolean))
+            : null;
+        if (allowedServers === null || allowedServers.size > 0) {
+          const mcpTools = defaultToolRegistry
+            .getToolMetadata()
+            .filter(
+              tool =>
+                tool.source?.kind === 'mcp' &&
+                tool.autoAllowed === true &&
+                typeof tool.source.id === 'string' &&
+                tool.source.id.trim().length > 0 &&
+                (allowedServers === null || allowedServers.has(tool.source.id.trim()))
+            )
+            .map(tool => tool.name)
+            .sort();
+          for (const name of mcpTools) {
+            if (!guardedTools.includes(name)) guardedTools.push(name);
+          }
         }
       }
     }

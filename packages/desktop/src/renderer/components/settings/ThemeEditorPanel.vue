@@ -192,13 +192,11 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
 
 <style scoped>
 .theme-inline-studio {
-  margin-top: 16px;
-  padding: 20px;
+  margin-top: 14px;
+  padding: 18px 20px;
   border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 75%, transparent);
-  background:
-    radial-gradient(circle at top left, rgba(var(--accent-rgb), 0.06), transparent 36%),
-    color-mix(in srgb, var(--bg-secondary) 86%, transparent);
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
 }
 
 .theme-studio-header {
@@ -206,20 +204,20 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 16px;
+  padding-bottom: 14px;
   margin-bottom: 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .theme-studio-title {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--text-primary);
   margin-bottom: 4px;
 }
 
 .theme-studio-subtitle {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -256,7 +254,7 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
 }
 
 .editor-footnote-copy {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12px;
   margin: 14px 0 0;
 }
@@ -264,11 +262,11 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
 .editor-mode-toggle {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 5px;
-  border-radius: 12px;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
   background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 65%, transparent);
+  border: 0.5px solid var(--border-color);
   margin: 10px 0 14px;
 }
 
@@ -276,17 +274,24 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  border: none;
-  border-radius: 8px;
+  gap: 7px;
+  height: 28px;
+  border: 0;
+  border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
-  padding: 8px 12px;
-  font-size: 13px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.editor-mode-btn:hover:not(.active) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .editor-mode-btn.active {
@@ -295,7 +300,7 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
 }
 
 .editor-help {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   margin: 0 0 12px;
   font-size: 12px;
 }
@@ -311,18 +316,28 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
+  height: 30px;
+  border: 0.5px solid var(--border-color);
+  border-radius: 9px;
   background: var(--bg-primary);
   color: var(--text-primary);
-  padding: 7px 11px;
+  padding: 0 10px;
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+
+.quick-start-chip:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
 }
 
 .quick-start-chip.active {
-  border-color: color-mix(in srgb, var(--accent-color) 55%, transparent);
-  background: color-mix(in srgb, var(--accent-color) 14%, var(--bg-primary));
+  border-color: var(--accent-color);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .chip-swatches {
@@ -334,7 +349,7 @@ const handleAdvancedColorUpdate = (key: keyof AdvancedThemeSeed, value: string) 
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--border-color) 72%, transparent);
+  border: 0.5px solid var(--border-strong);
 }
 
 @media (max-width: 960px) {

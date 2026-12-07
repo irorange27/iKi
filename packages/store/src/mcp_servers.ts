@@ -1,4 +1,4 @@
-import { commitRows, patchRow, readRows, removeRow } from './collection';
+import { commitRows, patchRow, readRows, removeRow, withCollectionLock } from './collection';
 import type { McpServer, McpServerInput, McpServerUpdate } from '@iki/core/types/mcp';
 import { toIsoNow } from '@iki/core/utils/text';
 
@@ -59,9 +59,11 @@ export const addMcpServer = (input: McpServerInput & { id: string }): void => {
     last_connected_at: null as string | null,
     last_error: null as string | null,
   };
-  const rows = readRows<McpServerRow>('mcp_servers').filter(entry => entry.id !== input.id);
-  rows.push(row as unknown as McpServerRow);
-  commitRows('mcp_servers', rows);
+  withCollectionLock('mcp_servers', () => {
+    const rows = readRows<McpServerRow>('mcp_servers').filter(entry => entry.id !== input.id);
+    rows.push(row as unknown as McpServerRow);
+    commitRows('mcp_servers', rows);
+  });
 };
 
 /** Apply a partial update, encoding list/map fields for the row file. */

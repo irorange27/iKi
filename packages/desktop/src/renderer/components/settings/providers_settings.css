@@ -1,13 +1,15 @@
 .action-btn {
-  padding: 6px 12px;
-  border-radius: var(--control-radius);
+  padding: 0 12px;
+  border-radius: 10px;
   cursor: pointer;
   font-size: 13px;
+  font-weight: 500;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 34px;
+  height: 32px;
+  min-height: 32px;
   transition:
     background-color 0.15s ease,
     border-color 0.15s ease,
@@ -15,22 +17,9 @@
 }
 
 .provider-config-group {
-  margin-bottom: 32px;
+  margin-bottom: 18px;
 }
 
-/* Providers is one block on the merged "模型与工具" page, sharing the scroll
-   container with MCP and Usage. It must size to its content: flex-basis 0 plus
-   min-height 0 collapses it to a sliver whenever a sibling section
-   (MCP/Usage) is tall, which is the normal case. `.providers-layout` still owns
-   the height between the sidebar and the details pane.
-
-   Container-Over-Viewport: this section adapts to its own inline size, not to
-   the window. The settings nav eats 220px / 188px / 56px depending on the
-   window, so a viewport breakpoint here fires at the wrong content width and
-   restyles the provider list while there is still plenty of room. The overlays
-   render as siblings of this section because container-type applies layout
-   containment, which would otherwise become the containing block for their
-   fixed-position overlays. */
 .config-section.providers-section {
   max-width: none;
   flex: 0 0 auto;
@@ -43,51 +32,54 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 16px;
-  /* The action drops under the search when the row genuinely runs out of
-     room, instead of snapping the whole toolbar into a column early. */
+  gap: 14px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 
 .providers-layout {
   display: flex;
-  gap: 16px;
-  /* Follows the window height, so short windows shrink the pane instead of
-     pushing the rest of the page out of reach. */
-  min-height: clamp(280px, 56vh, 560px);
+  gap: 14px;
+  min-height: clamp(320px, 60vh, 620px);
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  overflow: visible;
 }
 
-/* Fluid, so the two panes stay side by side while the list still has room;
-   the details pane keeps the remainder. */
+/* Fluid, wide enough so standard provider names stay legible without truncation. */
 .providers-sidebar {
-  width: clamp(168px, 26%, 240px);
+  width: clamp(210px, 27%, 268px);
   flex-shrink: 0;
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 6px;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
-/* `min-width` (not `flex-basis`) is what pushes the action onto its own line:
-   the toolbar turns into a column in the stacked layout, where a 220px
-   flex-basis would become a 220px-tall search box instead of a wide one. */
 .providers-search {
   flex: 1 1 auto;
   min-width: min(220px, 100%);
   max-width: 400px;
 }
 
-/* The search mirrors the model selector's: borderless, sits on the card, no
-   fill. */
 .providers-search .search-input {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-  border-radius: var(--control-radius);
-  background: var(--bg-secondary);
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 13px;
-  min-height: 34px;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .providers-search .search-input::placeholder {
@@ -97,6 +89,7 @@
 .providers-search .search-input:focus {
   outline: none;
   border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .provider-multiline-input {
@@ -108,7 +101,7 @@
 .providers-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
 }
 
 .providers-scroll-list {
@@ -116,7 +109,26 @@
   overflow-y: auto;
   border: none;
   background: transparent;
-  padding: 4px 6px 8px;
+  padding: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.providers-scroll-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.providers-scroll-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.providers-scroll-list::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: 999px;
+}
+
+.providers-scroll-list::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 .providers-scroll-list-inner {
@@ -126,28 +138,34 @@
   min-height: 100%;
 }
 
-/* Sidebar rows speak the same language as the chat model selector's provider
-   groups: one quiet row per provider, no card border, identity on the left and
-   status on the right. Selection is the shared wash, not an accent outline. */
 .provider-list-item {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 34px;
-  padding: 4px 10px;
-  border-radius: var(--control-radius);
+  padding: 5px 10px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition:
+    background-color 0.14s ease,
+    color 0.14s ease;
   background: transparent;
-  border: none;
+  border: 0;
+  color: var(--text-secondary);
 }
 
 .provider-list-item:hover {
   background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .provider-list-item.active {
   background: var(--bg-active);
+  color: var(--text-primary);
+}
+
+.provider-list-item.active .provider-item-name {
+  font-weight: 500;
 }
 
 .provider-list-item.configured {
@@ -166,7 +184,6 @@
   color: var(--text-muted);
 }
 
-/* Brand marks stay coloured, like the model selector's provider icons. */
 .provider-icon :deep(.lobe-icon) {
   filter: none;
   opacity: 1;
@@ -193,24 +210,22 @@
 .provider-item-badge {
   font-size: 11px;
   font-weight: 500;
-  padding: 2px 8px;
+  padding: 1px 7px;
   border-radius: 999px;
   color: var(--text-muted);
-  background: transparent;
-  border: none;
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
 .provider-status-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--border-color) 82%, var(--bg-secondary));
-  border: 1px solid color-mix(in srgb, var(--border-color) 88%, transparent);
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  background: var(--border-strong);
+  border: 0;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease;
 }
 
 .provider-status-dot.enabled {
@@ -219,35 +234,34 @@
 
 .providers-divider {
   padding: 8px 6px 2px;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.05em;
 }
 
-/* Same surface as the model selector's panel: translucent card, hairline
-   border, large shadow, 16px radius. */
+/* Clean flat precision detail pane matching unified settings cards. */
 .provider-details-panel {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
   border-radius: 16px;
-  padding: 16px 18px;
-  box-shadow: var(--surface-shadow-lg);
-  backdrop-filter: blur(18px);
+  padding: 18px 20px;
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--border-color) 88%, transparent) transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .provider-details-panel::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
 }
 
 .provider-details-panel::-webkit-scrollbar-track {
@@ -256,16 +270,18 @@
 }
 
 .provider-details-panel::-webkit-scrollbar-thumb {
-  background-color: color-mix(in srgb, var(--border-color) 88%, transparent);
+  background-color: var(--scrollbar-thumb);
   border-radius: 999px;
 }
 
 .provider-details-panel::-webkit-scrollbar-thumb:hover {
-  background-color: var(--text-muted);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 .provider-header {
   margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 0.5px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -283,42 +299,40 @@
 .provider-title-row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 8px;
+  gap: 10px;
+  margin-bottom: 4px;
 }
 
-/* The details header reads like the selector's pane header: provider name at
-   13px/500 with its type label quietly beside it, not a 20px page title. */
 .provider-title-row h3 {
   margin: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 20px;
   color: var(--text-primary);
 }
 
 .provider-description {
   color: var(--text-muted);
   margin: 0;
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .provider-header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
 }
 
 .provider-icon-button {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--control-radius);
-  border: none;
+  border-radius: 8px;
+  border: 0;
   background: transparent;
   color: var(--text-muted);
   text-decoration: none;
@@ -345,37 +359,38 @@
   pointer-events: none;
 }
 
-/* Smaller, quieter switch to match the 13px row scale. */
+/* Unified 36x20 switch matching SettingsSwitch. */
 .provider-switch-track {
-  width: 40px;
-  height: 22px;
+  width: 36px;
+  height: 20px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--border-color) 70%, var(--bg-secondary));
-  border: 1px solid var(--border-color);
+  background: var(--border-strong);
+  border: 0;
   display: inline-flex;
   align-items: center;
   padding: 2px;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease;
 }
 
 .provider-switch-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--bg-primary);
-  box-shadow: var(--surface-shadow-sm);
-  transition: transform 0.2s ease;
+  background: var(--switch-thumb-bg);
+  box-shadow: none;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .provider-switch input:checked + .provider-switch-track {
-  background: color-mix(in srgb, var(--accent-color) 44%, var(--bg-secondary));
-  border-color: color-mix(in srgb, var(--accent-color) 60%, transparent);
+  background: var(--accent-color);
 }
 
 .provider-switch input:checked + .provider-switch-track .provider-switch-thumb {
-  transform: translateX(18px);
+  transform: translateX(16px);
+  background: var(--accent-contrast);
 }
 
 .provider-config-form {
@@ -383,46 +398,55 @@
 }
 
 .provider-details-scroll {
-  padding-top: 4px;
+  padding-top: 2px;
 }
 
-/* Sticky footer inside the details card: hairline divider, no gradient wash,
-   matching the settings window's own footer. */
+/* Sticky footer inside the details card: opaque surface fill + hairline divider. */
 .provider-card-actions {
   position: sticky;
-  bottom: 0;
+  bottom: -18px;
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 12px 0 4px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  gap: 8px;
+  margin: auto -20px -18px;
+  padding: 12px 20px 14px;
+  border-top: 0.5px solid var(--border-subtle);
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--bg-secondary) 94%, transparent);
-  backdrop-filter: blur(18px);
+  background: var(--bg-surface);
 }
 
 .provider-form-stack {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+}
+
+.provider-form-stack .input-label {
+  padding: 0;
+  border-bottom: none;
 }
 
 .provider-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .provider-field-label {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
+  padding: 0;
+  border-bottom: none;
 }
 
-/* Field labels match the model selector's row labels: 12px, medium weight. */
+.provider-field-label input {
+  margin-top: 0;
+}
+
 .provider-field-title {
-  font-size: 12px;
+  font-size: 12.5px;
+  line-height: 18px;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -430,7 +454,7 @@
 .provider-secret-input {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .provider-secret-input input {
@@ -438,10 +462,10 @@
 }
 
 .provider-secret-toggle {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--control-radius);
-  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 0;
   background: transparent;
   color: var(--text-muted);
   display: inline-flex;
@@ -458,14 +482,11 @@
   background: var(--bg-hover);
 }
 
-/* Help text is metadata, so it uses the quiet tone. */
 .provider-field-help {
   margin: 0;
-  font-size: 11px;
-  line-height: 15px;
-  color: var(--text-muted);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 18px;
+  color: var(--text-muted);
 }
 
 .provider-field-error {
@@ -475,11 +496,11 @@
 .provider-mcp-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-primary);
 }
 
 .provider-mcp-option {
@@ -487,9 +508,9 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 82%, transparent);
-  background: var(--bg-primary);
+  border-radius: 10px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   cursor: pointer;
 }
 
@@ -498,7 +519,7 @@
 }
 
 .provider-mcp-option-disabled {
-  opacity: 0.78;
+  opacity: 0.65;
 }
 
 .provider-mcp-option-missing {
@@ -513,13 +534,13 @@
 
 .provider-mcp-option-name {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
 .provider-mcp-option-meta {
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .provider-format-section {
@@ -534,27 +555,24 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, rgba(var(--accent-rgb), 0.34) 40%, var(--border-color));
-  background: linear-gradient(
-    180deg,
-    rgba(var(--accent-rgb), 0.08) 0%,
-    color-mix(in srgb, var(--bg-secondary) 92%, transparent) 100%
-  );
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-primary);
 }
 
 .provider-format-endpoint {
   display: inline-flex;
   width: fit-content;
   align-items: center;
-  padding: 6px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.14);
-  border: 1px solid rgba(var(--accent-rgb), 0.28);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 600;
+  background: rgba(var(--accent-rgb), 0.12);
+  border: 0.5px solid rgba(var(--accent-rgb), 0.25);
+  color: var(--accent-color);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
   letter-spacing: 0.01em;
 }
 
@@ -563,18 +581,19 @@
 }
 
 .provider-inline-link {
-  display: flex;
+  display: inline-flex;
   width: fit-content;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   color: var(--accent-color);
   text-decoration: none;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .provider-inline-link:hover {
-  text-decoration: none;
-  color: color-mix(in srgb, var(--accent-color) 82%, white);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  color: var(--accent-hover);
 }
 
 .no-selection {
@@ -584,6 +603,7 @@
   flex: 1;
   min-height: 0;
   color: var(--text-muted);
+  font-size: 13px;
 }
 
 .provider-main {
@@ -594,42 +614,41 @@
 }
 
 .provider-name {
-  font-weight: 600;
-  font-size: 1.1em;
+  font-weight: 500;
+  font-size: 14px;
 }
 
 .provider-type {
   background: var(--bg-active);
   color: var(--accent-color);
   padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 0.8em;
+  border-radius: 6px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
 .provider-url {
-  font-size: 0.85em;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
-/* Quiet status label, matching the selector's pane titles. */
 .status-badge {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 500;
-  background: transparent;
+  background: var(--bg-primary);
   color: var(--text-muted);
-  border: none;
+  border: 0.5px solid var(--border-subtle);
   transition:
-    background 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+    background-color 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
 }
 
 .status-badge.enabled {
-  background: color-mix(in srgb, var(--status-success-color) 16%, var(--bg-secondary));
+  background: rgba(var(--success-rgb), 0.12);
+  border-color: rgba(var(--success-rgb), 0.25);
   color: var(--status-success-color);
 }
 
@@ -651,7 +670,6 @@
     flex-direction: column;
     flex: 0 0 auto;
     min-height: 0;
-    /* One page scroll: the panes no longer clip each other. */
     overflow: visible;
   }
 
@@ -667,18 +685,14 @@
   .providers-scroll-list-inner {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 10px;
+    gap: 6px;
     min-height: 0;
   }
 
   .provider-list-item {
-    align-items: flex-start;
-    min-height: 76px;
-    padding: 12px;
-  }
-
-  .provider-status-dot {
-    margin-top: 6px;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 10px;
   }
 
   .provider-details-panel {

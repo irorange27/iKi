@@ -23,6 +23,7 @@
     "@iki/im": "workspace:*",
     "@iki/store": "workspace:*",
     "@iki/system-prompt": "workspace:*",
-    "@iki/tools": "workspace:*"
+    "@iki/tools": "workspace:*",
+    "@iki/web": "workspace:*"
   }
 }

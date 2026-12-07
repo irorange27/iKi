@@ -153,7 +153,7 @@ const tokensTitle = computed(() => {
   display: inline-block;
   width: 1px;
   height: 10px;
-  background: var(--border-color);
+  background: var(--border-subtle);
   margin: 0 10px;
 }
 </style>

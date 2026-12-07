@@ -231,36 +231,38 @@ const setUiMetric = (
   flex: 1;
   padding: 12px;
   background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 52%, transparent);
-  border-radius: 10px;
+  border: 0.5px solid var(--border-color);
+  border-radius: 12px;
   cursor: pointer;
   text-align: center;
   transition:
-    border-color 0.15s ease,
-    background-color 0.15s ease,
-    box-shadow 0.15s ease;
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .density-card:hover {
-  border-color: color-mix(in srgb, var(--accent-color) 50%, var(--border-color));
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 
 .density-card.active {
   border-color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-primary));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-color) 35%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 7%, var(--bg-primary));
+  box-shadow: inset 0 0 0 0.5px var(--accent-color);
 }
 
 .density-label {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--text-primary);
 }
 
 .density-preview {
   height: 36px;
-  background: var(--bg-secondary);
-  border-radius: 6px;
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 7px;
   margin-bottom: 8px;
   position: relative;
 }
@@ -277,7 +279,7 @@ const setUiMetric = (
 .density-preview::after {
   content: '';
   position: absolute;
-  background: var(--border-color);
+  background: var(--border-strong);
   border-radius: 2px;
 }
 

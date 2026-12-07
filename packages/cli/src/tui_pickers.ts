@@ -1,6 +1,8 @@
 import type { Component, Container, TUI } from '@earendil-works/pi-tui';
 import { listSkills } from '@iki/harness/tools/skills';
+import { resolveWorkspaceById } from '@iki/harness/workspaces/thread_workspace';
 import {
+  adoptThreadState,
   discoverEnabledModels,
   ensureThreadExists,
   pruneEmptyThreadIfUnused,
@@ -16,6 +18,17 @@ import {
 } from './live_views';
 import { openInlineSearchablePicker } from './selectors';
 import { cliTheme, selectListTheme } from './theme';
+
+const formatRelativeTime = (iso?: string | null): string => {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return 'just now';
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86_400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86_400)}d ago`;
+};
 
 export const createTuiPickers = (deps: {
   tui: TUI;
@@ -80,27 +93,38 @@ export const createTuiPickers = (deps: {
   };
 
   const openThreadPicker = async () => {
-    const threads = deps.state.chatService.listThreads().slice(0, 30);
+    const threads = [...deps.state.chatService.listThreads()]
+      .sort((a, b) => (Date.parse(b.updated_at || '') || 0) - (Date.parse(a.updated_at || '') || 0))
+      .slice(0, 30);
     if (threads.length === 0) {
       deps.appendInfoBlock(['No saved threads found.'], cliTheme.dim);
       return;
     }
     const picked = await openInlinePicker({
       title: 'Resume Thread',
-      subtitle: 'Choose a thread to inspect and continue',
-      items: threads.map(t => ({
-        value: t.id,
-        label: `${t.id === deps.state.threadId ? '* ' : '  '}${resolveThreadDisplayTitle(t)}`,
-        description: `${t.id}${t.model ? ` · ${t.model}` : ''}`,
-        data: t,
-      })),
+      subtitle: 'Sorted by recent activity across CLI, Desktop & Web (Enter to switch/sync)',
+      items: threads.map(t => {
+        const wsName = t.workspace_id ? resolveWorkspaceById(t.workspace_id)?.name : undefined;
+        const rel = formatRelativeTime(t.updated_at);
+        const parts = [wsName, rel, t.model, t.id].filter(Boolean);
+        return {
+          value: t.id,
+          label: `${t.id === deps.state.threadId ? '* ' : '  '}${resolveThreadDisplayTitle(t)}`,
+          description: parts.join(' · '),
+          data: t,
+        };
+      }),
       initialValue: deps.state.threadId,
     });
-    if (picked && picked.value !== deps.state.threadId) {
+    if (picked) {
       deps.getWatchController()?.returnToMain();
-      pruneEmptyThreadIfUnused(deps.state, deps.state.threadId);
-      deps.state.threadId = picked.value;
-      ensureThreadExists(deps.state, deps.state.threadId, 'Interactive CLI');
+      if (picked.value !== deps.state.threadId) {
+        pruneEmptyThreadIfUnused(deps.state, deps.state.threadId);
+        deps.state.threadId = picked.value;
+      }
+      if (!adoptThreadState(deps.state, deps.state.threadId)) {
+        ensureThreadExists(deps.state, deps.state.threadId, 'Interactive CLI');
+      }
       await deps.onThreadSwitched();
     }
   };

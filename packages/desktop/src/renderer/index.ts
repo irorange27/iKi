@@ -6,6 +6,7 @@ import './assets/styles/index.css';
 import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
+import { bootstrapWebElectronApi } from './services/web_electron_api';
 
 let rendererBootstrapFailed = false;
 let rendererMounted = false;
@@ -67,6 +68,7 @@ window.addEventListener('unhandledrejection', event => {
 
 window.addEventListener('DOMContentLoaded', () => {
   try {
+    bootstrapWebElectronApi();
     const app = createApp(App);
     app.use(createPinia());
     app.mount('#app');

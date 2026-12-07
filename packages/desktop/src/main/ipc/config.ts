@@ -2,6 +2,7 @@ import { app, ipcMain } from 'electron';
 import path from 'node:path';
 
 import { setConfig, migrateFromJson, getStorePath } from '@iki/store/database';
+import { getUserDataPath } from '@iki/core/platform';
 import { getAppConfig } from '@iki/harness/config';
 import { applyAppLoggingConfig, createLogger } from '@iki/core/logger';
 import { getMcpManager } from '@iki/harness/mcp';
@@ -33,9 +34,8 @@ const migrateLegacyConfig = (): void => {
 const loadConfig = () => getAppConfig();
 
 const getRuntimeInfo = (): ConfigRuntimeInfo => {
-  const userDataPath = app.getPath('userData');
   return {
-    userDataPath,
+    userDataPath: getUserDataPath(),
     storePath: getStorePath(),
   };
 };

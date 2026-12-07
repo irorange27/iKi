@@ -3,11 +3,11 @@
 .tool-result-content,
 .tool-fallback-content {
   width: 100%;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
+  background: var(--bg-code);
+  border: 0.5px solid var(--border-subtle);
   border-radius: 12px;
   box-sizing: border-box;
-  padding: 14px;
+  padding: 12px 14px;
   max-width: 680px;
   min-width: 0;
 }
@@ -52,12 +52,13 @@
 
 /* Terminal block for shell calls: $ command followed by captured output. */
 .tool-terminal {
-  border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-code);
+  padding: 9px 12px;
   font-family: var(--font-mono);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 12px;
+  line-height: 1.58;
   overflow: hidden;
 }
 
@@ -77,9 +78,9 @@
 }
 
 .tool-terminal-output {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px dashed color-mix(in srgb, var(--border-color) 60%, transparent);
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 0.5px dashed var(--border-subtle);
   color: var(--text-secondary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -116,12 +117,12 @@
 
 .tag-call {
   color: var(--accent-color);
-  background: var(--bg-tertiary);
+  background: var(--bg-surface);
 }
 
 .tag-result {
-  color: var(--success-color, var(--accent-color));
-  background: var(--bg-tertiary);
+  color: var(--status-success-color);
+  background: var(--bg-surface);
 }
 
 .tool-card-lead {
@@ -152,11 +153,11 @@
 .tool-card-tool {
   flex-shrink: 0;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.02em;
   color: var(--text-muted);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  border: 0.5px solid var(--border-subtle);
   border-radius: 999px;
   padding: 2px 8px;
   font-family: var(--font-mono);
@@ -187,39 +188,35 @@
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 600;
-  border: 1px solid var(--border-color);
-  background: var(--bg-tertiary);
+  font-weight: 500;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
 }
 
 .tool-state-pill.tool-state-success {
-  color: var(--success-color, var(--accent-color));
-  border-color: color-mix(
-    in srgb,
-    var(--success-color, var(--accent-color)) 55%,
-    var(--border-color)
-  );
-  background: color-mix(in srgb, var(--success-color, var(--accent-color)) 12%, var(--bg-tertiary));
+  color: var(--status-success-color);
+  border-color: rgba(var(--success-rgb), 0.3);
+  background: rgba(var(--success-rgb), 0.1);
 }
 
 .tool-state-pill.tool-state-error {
-  color: var(--danger-color);
-  border-color: color-mix(in srgb, var(--danger-color) 55%, var(--border-color));
-  background: color-mix(in srgb, var(--danger-color) 10%, var(--bg-tertiary));
+  color: var(--status-danger-color);
+  border-color: rgba(var(--danger-rgb), 0.3);
+  background: rgba(var(--danger-rgb), 0.1);
 }
 
 .tool-state-pill.tool-state-denied {
   color: var(--text-muted);
-  border-color: color-mix(in srgb, var(--text-muted) 55%, var(--border-color));
-  background: color-mix(in srgb, var(--text-muted) 10%, var(--bg-tertiary));
+  border-color: var(--border-color);
+  background: var(--bg-surface);
 }
 
 .tool-state-pill.tool-state-pending,
 .tool-state-pill.tool-state-running {
   color: var(--accent-color);
-  border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color));
-  background: color-mix(in srgb, var(--accent-color) 10%, var(--bg-tertiary));
+  border-color: rgba(var(--accent-rgb), 0.3);
+  background: rgba(var(--accent-rgb), 0.1);
 }
 
 .tool-state-icon {
@@ -277,20 +274,18 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: 10px;
-  border: 1px solid transparent;
+  border-radius: 8px;
+  border: 0;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
   transition:
-    background 0.15s ease,
-    border-color 0.15s ease,
+    background-color 0.15s ease,
     color 0.15s ease;
 }
 
 .tool-collapse-btn:hover {
   background: var(--bg-hover);
-  border-color: var(--border-color);
   color: var(--text-primary);
 }
 
@@ -313,7 +308,7 @@
 .tool-card-footer {
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid var(--border-color);
+  border-top: 0.5px solid var(--border-subtle);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -360,15 +355,15 @@
 .tool-citation a {
   color: var(--accent-color);
   text-decoration: none;
-  border-bottom: 1px dashed color-mix(in srgb, var(--accent-color) 55%, transparent);
+  border-bottom: 1px dotted transparent;
   transition:
-    color 0.2s ease,
-    border-color 0.2s ease;
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .tool-citation a:hover {
   color: var(--accent-hover);
-  border-bottom-color: var(--accent-hover);
+  border-bottom-color: currentColor;
 }
 
 .tool-citation-domain {
@@ -380,9 +375,9 @@
 .tool-json-output {
   margin: 0;
   padding: 12px;
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
+  background: var(--bg-code);
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
   font-size: 12px;
   line-height: 1.5;
   overflow-x: auto;
@@ -407,20 +402,20 @@
 }
 
 .tool-diff-stat-add {
-  color: var(--success-color);
+  color: var(--status-success-color);
 }
 
 .tool-diff-stat-del {
-  color: var(--danger-color);
+  color: var(--status-danger-color);
 }
 
 .tool-diff {
   margin-top: 6px;
   max-height: 320px;
   overflow: auto;
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
+  background: var(--bg-code);
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
   padding: 6px 0;
   font-size: 12px;
   line-height: 1.55;
@@ -435,12 +430,14 @@
 }
 
 .tool-diff-line-add {
-  background: color-mix(in srgb, var(--success-color) 14%, transparent);
+  background: rgba(var(--success-rgb), 0.12);
+  box-shadow: inset 3px 0 0 var(--success-color);
   color: var(--text-primary);
 }
 
 .tool-diff-line-del {
-  background: color-mix(in srgb, var(--danger-color) 14%, transparent);
+  background: rgba(var(--danger-rgb), 0.12);
+  box-shadow: inset 3px 0 0 var(--danger-color);
   color: var(--text-primary);
 }
 
@@ -486,9 +483,9 @@
 .tool-args pre {
   margin: 0;
   padding: 12px;
-  background: var(--bg-tertiary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
+  background: var(--bg-code);
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
   font-size: 12px;
   line-height: 1.5;
   color: var(--text-secondary);
@@ -505,26 +502,31 @@
 
 .approve-btn,
 .reject-btn {
-  padding: 8px 16px;
-  border-radius: 6px;
-  font-size: 14px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
-  border: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+  border: 0;
 }
 
 .approve-btn {
-  background: var(--accent-color);
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
 }
 
 .approve-btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background: var(--btn-primary-hover);
 }
 
 .reject-btn {
-  background: var(--bg-tertiary);
+  background: transparent;
+  border: 0.5px solid var(--border-strong);
   color: var(--text-primary);
 }
 

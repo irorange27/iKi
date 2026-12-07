@@ -33,6 +33,7 @@ import {
   selectMessagesForCompaction,
   turnFactsToEvents,
 } from './session_log';
+import type { ChatUiMessage } from '@iki/llm/message/message_parts';
 import type { ThreadStreamCoordinator } from './thread_stream_coordinator';
 import { createTurnDriver, type TurnDriverHandle } from './turn_driver';
 import {
@@ -43,6 +44,46 @@ import {
 } from './turn_finalize';
 
 const chatStreamingLogger = createLogger({ module: 'chat_streaming' });
+
+/**
+ * Reconciles a potentially stale client UI message snapshot against the authoritative
+ * persisted session-log view on disk before a new user turn is prepared.
+ *
+ * Activates only when the caller is appending a new user turn (or re-sending the tail
+ * user message already persisted at the end of the disk log) and its prior history is
+ * a stale subset missing newer turns appended by another surface (e.g. CLI). Explicit
+ * edit/regenerate flows targeting an earlier persisted message id are left untouched.
+ */
+export const reconcileIncomingUiMessages = (
+  incoming: readonly ChatUiMessage[],
+  persisted: readonly ChatUiMessage[]
+): ChatUiMessage[] => {
+  if (incoming.length === 0 || persisted.length === 0) return incoming as ChatUiMessage[];
+
+  const tail = incoming[incoming.length - 1];
+  if (!tail || tail.role !== 'user') return incoming as ChatUiMessage[];
+
+  const persistedIds = new Set(persisted.map(message => message.id));
+  const tailAlreadyPersistedAtEnd = persisted[persisted.length - 1]?.id === tail.id;
+
+  if (persistedIds.has(tail.id) && !tailAlreadyPersistedAtEnd) {
+    return incoming as ChatUiMessage[];
+  }
+
+  const authoritativePrefix = tailAlreadyPersistedAtEnd ? persisted.slice(0, -1) : persisted;
+  const incomingPrefix = incoming.slice(0, -1);
+
+  if (authoritativePrefix.length <= incomingPrefix.length) {
+    return incoming as ChatUiMessage[];
+  }
+
+  const prefixIds = new Set(authoritativePrefix.map(message => message.id));
+  if (!incomingPrefix.every(message => prefixIds.has(message.id))) {
+    return incoming as ChatUiMessage[];
+  }
+
+  return [...authoritativePrefix, tail];
+};
 
 export const createChatStreaming = (deps: {
   streamCoordinator: ThreadStreamCoordinator;
@@ -168,14 +209,23 @@ export const createChatStreaming = (deps: {
         .filter((message): message is NonNullable<typeof message> => message !== null);
       const allIncomingAreUi =
         options.messages.length > 0 && incomingUiMessages.length === options.messages.length;
+      const reconciledUiMessages =
+        allIncomingAreUi &&
+        threadView &&
+        threadView.messages.length > 0 &&
+        !options.runConfig?.adoptRunId &&
+        options.runConfig?.metadata?.continuation !== true
+          ? reconcileIncomingUiMessages(incomingUiMessages, threadView.messages)
+          : incomingUiMessages;
+      const didReconcile = allIncomingAreUi && reconciledUiMessages !== incomingUiMessages;
       const slicedUi =
         allIncomingAreUi && threadView?.compaction
-          ? selectMessagesForCompaction(incomingUiMessages, threadView.compaction)
+          ? selectMessagesForCompaction(reconciledUiMessages, threadView.compaction)
           : undefined;
       const activeUiForBoundaries = slicedUi
         ? slicedUi.messages
         : allIncomingAreUi
-          ? incomingUiMessages
+          ? reconciledUiMessages
           : threadView
             ? selectMessagesForCompaction(threadView.messages, threadView.compaction).messages
             : [];
@@ -183,9 +233,14 @@ export const createChatStreaming = (deps: {
         activeUiForBoundaries,
         allIncomingAreUi
       );
+      const effectiveMessages = slicedUi
+        ? slicedUi.messages
+        : didReconcile
+          ? reconciledUiMessages
+          : undefined;
       const turnOptions: ChatTurnOptions = {
         ...options,
-        ...(slicedUi ? { messages: slicedUi.messages } : {}),
+        ...(effectiveMessages ? { messages: effectiveMessages } : {}),
         ...(threadView?.compaction?.summary
           ? { compactionSummary: threadView.compaction.summary }
           : {}),
@@ -225,7 +280,7 @@ export const createChatStreaming = (deps: {
       const streamPrompt = preparedTurn.prompt;
 
       const plan = assembleExecutionPlan({
-        options,
+        options: turnOptions,
         preparedTurn,
         transport: 'stream',
         workspaceSelection: turnStartWorkspace,

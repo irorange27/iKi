@@ -19,7 +19,7 @@ import {
 import type { AgentRunStatus } from '@iki/core/types/agent_run';
 import { rehydrateAgentRunTracker } from './run_tracker';
 
-type RunRecoveryResult = {
+export type RunRecoveryResult = {
   failedRuns: number;
   blockedRuns: number;
   totalRuns: number;

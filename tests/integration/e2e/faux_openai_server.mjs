@@ -110,9 +110,13 @@ const server = http.createServer((req, res) => {
     const lastUserText = typeof lastUser?.content === 'string' ? lastUser.content : JSON.stringify(lastUser?.content ?? '');
     log({
       t: Date.now(),
+      model: payload.model ?? null,
       roles,
       toolMsgs,
       assistantToolCalls,
+      toolNames: Array.isArray(payload.tools)
+        ? payload.tools.map(t => t?.function?.name).filter(Boolean)
+        : [],
       lastUserText: lastUserText.slice(0, 120),
       sessionAffinity: req.headers['x-session-affinity'] ?? null,
       messages,
@@ -140,12 +144,35 @@ const server = http.createServer((req, res) => {
       }
       return;
     }
+    if (lastUserText.startsWith('SLOW_TASK')) {
+      const delayMs = Number(process.env.FAUX_SLOW_MS || 2500);
+      setTimeout(() => {
+        if (!res.writableEnded) {
+          reply(res, payload, { text: `SLOW_DONE ${lastUserText.slice(0, 24)}` });
+        }
+      }, delayMs);
+      return;
+    }
+
     // Drive a repeat-approval loop within one E2E_TASK turn: 0 completed tool
     // exchanges → first write_file; 1 → a second write_file (the approval card
     // must re-render after the resume); ≥2 → done. Retries within a thread
     // re-issue from where the exchange count left off.
     const e2eIdx = messages.map(m => m.role === 'user').lastIndexOf(true);
     const toolCountAfterE2e = messages.slice(e2eIdx + 1).filter(m => m.role === 'tool').length;
+
+    const writeMatch = /^WRITE_FILE:([^:\s]+):(.*)$/.exec(lastUserText.trim());
+    if (writeMatch) {
+      const [, relPath, fileContent] = writeMatch;
+      if (toolCountAfterE2e === 0) {
+        reply(res, payload, {
+          toolCalls: [writeCall(`call_wf_${Date.now()}`, relPath, fileContent)],
+        });
+      } else {
+        reply(res, payload, { text: `WRITE_FILE_DONE:${relPath}` });
+      }
+      return;
+    }
     if (lastUserText.startsWith('E2E_TASK') && toolCountAfterE2e === 0) {
       log({ t: Date.now(), phase: 'tool-call', toolContent: JSON.stringify(messages.filter(m => m.role === 'tool').map(m => m.content)).slice(0, 400) });
       reply(res, payload, { toolCalls: [CALL_1] });

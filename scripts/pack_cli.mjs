@@ -28,7 +28,11 @@ const parseCliArgs = argv => {
 
 const { pkgName, dryRun } = parseCliArgs(process.argv.slice(2));
 
-// 1. Build the standalone single-file Node 24 CLI bundle with matching npm package name
+// 1. Build the Web Workbench SPA assets and standalone single-file Node 24 CLI bundle
+execFileSync('pnpm', ['run', 'web:build'], {
+  cwd: repoRoot,
+  stdio: 'inherit',
+});
 execFileSync(process.execPath, [path.join(repoRoot, 'scripts/build_cli.mjs')], {
   cwd: repoRoot,
   env: { ...process.env, IKI_NPM_PACKAGE_NAME: pkgName },
@@ -44,6 +48,15 @@ fs.mkdirSync(path.join(stageDir, 'bin'), { recursive: true });
 const binOut = path.join(stageDir, 'bin/iki.mjs');
 fs.copyFileSync(bundlePath, binOut);
 fs.chmodSync(binOut, 0o755);
+
+const webClientSrc = path.join(repoRoot, 'packages/web/dist/client');
+const webClientOut = path.join(stageDir, 'web-client');
+if (fs.existsSync(path.join(webClientSrc, 'index.html'))) {
+  fs.cpSync(webClientSrc, webClientOut, {
+    recursive: true,
+    filter: src => path.basename(src) !== 'companion',
+  });
+}
 
 const licenseSrc = path.join(repoRoot, 'LICENSE');
 if (fs.existsSync(licenseSrc)) {
@@ -72,7 +85,7 @@ const publishManifest = {
   keywords: rootPkg.keywords,
   engines: { node: '>=24.0.0' },
   bin: { iki: 'bin/iki.mjs' },
-  files: ['bin/iki.mjs', 'README.md', 'LICENSE'],
+  files: ['bin/iki.mjs', 'web-client', 'README.md', 'LICENSE'],
   dependencies: {},
 };
 fs.writeFileSync(

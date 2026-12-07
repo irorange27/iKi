@@ -112,11 +112,17 @@ export interface SettingsClient {
     onDownloadProgress?: (callback: (payload: WhisperNodeDownloadProgress) => void) => () => void;
   };
   skills: {
-    list?: () => Promise<SkillSummary[]>;
-    roots?: () => Promise<SkillRootEntry[]>;
-    openRoot?: (source?: SkillSource) => Promise<ActionResult>;
-    openSkill?: (id: string) => Promise<ActionResult>;
-    read?: (id: string, options?: { maxChars?: number }) => Promise<SkillReadResult>;
+    list?: (options?: { workspacePath?: string }) => Promise<SkillSummary[]>;
+    roots?: (options?: { workspacePath?: string }) => Promise<SkillRootEntry[]>;
+    openRoot?: (
+      source?: SkillSource,
+      options?: { workspacePath?: string }
+    ) => Promise<ActionResult>;
+    openSkill?: (id: string, options?: { workspacePath?: string }) => Promise<ActionResult>;
+    read?: (
+      id: string,
+      options?: { maxChars?: number; workspacePath?: string }
+    ) => Promise<SkillReadResult>;
   };
   usage: {
     getSummary?: (period?: ChatUsagePeriod) => Promise<ChatUsageSummary>;

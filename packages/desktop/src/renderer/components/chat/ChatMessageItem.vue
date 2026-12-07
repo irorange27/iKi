@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
 /* Turn-rail hover: tint the hovered turn so the rail line maps to it. */
 .message-wrapper.turn-highlighted {
   position: relative;
-  background: color-mix(in srgb, var(--accent-color) 5%, transparent);
+  background: rgba(var(--accent-rgb), 0.06);
   border-radius: 14px;
 }
 
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
 .message-wrapper.user .message-shell {
   margin-left: auto;
   width: fit-content;
-  max-width: min(85%, 760px);
+  max-width: min(82%, 720px);
 }
 
 .message-wrapper.assistant .message-shell {
@@ -383,13 +383,13 @@ onBeforeUnmount(() => {
 .message-action-btn:focus-visible,
 .message-action-btn[aria-expanded='true'] {
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-hover) 88%, transparent);
+  background: var(--bg-hover);
   outline: none;
 }
 
 .message-action-btn[data-copied='true'],
 .message-action-btn.copied {
-  color: var(--success-color, var(--accent-color));
+  color: var(--status-success-color);
 }
 
 .message-more-shell {
@@ -409,13 +409,15 @@ onBeforeUnmount(() => {
 .message-more-menu {
   position: absolute;
   right: 0;
-  top: calc(100% + 10px);
-  min-width: 156px;
-  padding: 6px;
+  top: calc(100% + 8px);
+  min-width: 148px;
+  padding: 5px;
   border-radius: 14px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-secondary);
-  box-shadow: var(--surface-shadow-md);
+  border: 0;
+  background: var(--bg-popover);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+  box-shadow: var(--elevation-prominent);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -425,11 +427,11 @@ onBeforeUnmount(() => {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: 6px 9px;
+  border-radius: 8px;
   text-align: left;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.35;
 }
 
@@ -447,16 +449,17 @@ onBeforeUnmount(() => {
 
 .message-wrapper.user .message-content {
   background: var(--chat-user-bubble-background);
-  border: 1px solid var(--chat-user-bubble-border-color);
-  border-radius: var(--chat-user-bubble-radius, 28px);
-  padding: var(--chat-bubble-padding-y, 12px) var(--chat-bubble-padding-x, 16px);
-  box-shadow: var(--chat-user-bubble-shadow);
+  color: var(--chat-user-bubble-text);
+  border: 0.5px solid var(--chat-user-bubble-border-color);
+  border-radius: var(--chat-user-bubble-radius, 20px);
+  padding: 10px 16px;
+  box-shadow: var(--chat-user-bubble-shadow, none);
 }
 
 .message-wrapper.assistant .message-content {
-  background: var(--bg-primary);
-  border-radius: 12px;
-  padding: var(--chat-bubble-padding-y, 12px) var(--chat-bubble-padding-x, 16px);
+  background: transparent;
+  border-radius: 10px;
+  padding: var(--chat-bubble-padding-y, 10px) var(--chat-bubble-padding-x, 14px);
 }
 
 @media (hover: hover) and (pointer: fine) {

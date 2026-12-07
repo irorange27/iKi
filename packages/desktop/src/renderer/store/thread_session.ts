@@ -145,9 +145,22 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
     }
   };
 
+  const externalDirtyThreadIds = new Set<string>();
+
   const threadListRevision = ref(0);
   const refreshThreads = async () => {
     threadListRevision.value += 1;
+  };
+
+  const applyThreadMetadata = (thread: ChatThread) => {
+    currentThread.value = thread;
+    currentModel.value = typeof thread.model === 'string' ? thread.model : '';
+    syncProviderState(thread);
+    syncIncognitoState(thread);
+    syncWorkspaceState(thread);
+    syncApprovalPolicyState(thread);
+    syncReasoningEffortState(thread);
+    syncPersonalityState(thread);
   };
 
   const {
@@ -215,21 +228,38 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
     }
   };
 
-  const loadThreadMessages = async (threadId: string) => {
+  let messageLoadGeneration = 0;
+
+  const loadThreadMessages = async (
+    threadId: string,
+    options?: { preserveToolState?: boolean }
+  ) => {
     const { electronAPI, messageStore, scrollToBottom } = requireRuntime();
+    const generation = ++messageLoadGeneration;
     try {
       const dbMessages = await electronAPI.chat.messages.list(threadId);
 
-      if (currentThread.value?.id !== threadId) return;
+      if (generation !== messageLoadGeneration || currentThread.value?.id !== threadId) return;
 
       // The session-log rebuild crosses the IPC as structured messages; the
       // codec's normalizer is the defensive boundary, not a row parser.
       const chatMessages = (Array.isArray(dbMessages) ? dbMessages : [])
         .map(message => parseStoredUiMessage(message))
         .filter((message): message is ChatUiMessage => message !== null && message.id !== '');
+      const previousCount = messageStore.messages.length;
+      const previousLastId = messageStore.messages[previousCount - 1]?.id ?? '';
+      const nextLastId = chatMessages[chatMessages.length - 1]?.id ?? '';
       messageStore.setAll(chatMessages);
-      resetToolUiStateMap();
-      scrollToBottom();
+      if (!options?.preserveToolState) {
+        resetToolUiStateMap();
+      }
+      if (
+        !options?.preserveToolState ||
+        chatMessages.length > previousCount ||
+        nextLastId !== previousLastId
+      ) {
+        scrollToBottom();
+      }
     } catch (error) {
       threadSessionLogger.event({
         level: 'error',
@@ -243,10 +273,14 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
     }
   };
 
-  const selectThread = async (threadId: string) => {
+  const selectThread = async (
+    threadId: string,
+    options?: { force?: boolean; preserveToolState?: boolean }
+  ) => {
     const { electronAPI } = requireRuntime();
     try {
-      if (currentThread.value?.id === threadId) {
+      const isDirty = externalDirtyThreadIds.has(threadId);
+      if (currentThread.value?.id === threadId && !options?.force && !isDirty) {
         return;
       }
 
@@ -264,16 +298,10 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
         return;
       }
 
-      currentThread.value = thread;
-      currentModel.value = typeof thread.model === 'string' ? thread.model : '';
-      syncProviderState(thread);
-      syncIncognitoState(thread);
-      syncWorkspaceState(thread);
-      syncApprovalPolicyState(thread);
-      syncReasoningEffortState(thread);
-      syncPersonalityState(thread);
+      externalDirtyThreadIds.delete(threadId);
+      applyThreadMetadata(thread);
       showWelcome.value = false;
-      await loadThreadMessages(threadId);
+      await loadThreadMessages(threadId, { preserveToolState: options?.preserveToolState });
     } catch (error) {
       threadSessionLogger.event({
         level: 'error',
@@ -285,6 +313,61 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
         },
       });
     }
+  };
+
+  const reloadThread = async (threadId: string) => {
+    if (!threadId || currentThread.value?.id !== threadId) return;
+    await selectThread(threadId, { force: true, preserveToolState: true });
+  };
+
+  const handleExternalThreadsUpdated = async (isStreamingActive?: () => boolean) => {
+    void refreshThreads();
+    const activeThread = currentThread.value;
+    const activeId = activeThread?.id;
+    if (!activeId || !runtime || isStreamingActive?.()) return;
+
+    try {
+      const refreshed = await runtime.electronAPI.chat.threads.get(activeId);
+      if (!refreshed || currentThread.value?.id !== activeId) return;
+      const previousUpdatedAt = activeThread.updated_at;
+      applyThreadMetadata(refreshed);
+      if (
+        (typeof refreshed.updated_at === 'string' && refreshed.updated_at !== previousUpdatedAt) ||
+        externalDirtyThreadIds.has(activeId)
+      ) {
+        externalDirtyThreadIds.delete(activeId);
+        await loadThreadMessages(activeId, { preserveToolState: true });
+      }
+    } catch (error) {
+      threadSessionLogger.event({
+        level: 'warn',
+        event: 'chat.thread.external_refresh',
+        outcome: 'failed',
+        error,
+        entity: {
+          thread_id: activeId,
+        },
+      });
+    }
+  };
+
+  const handleExternalThreadMessagesUpdated = async (
+    payload: { threadId?: string } | null | undefined,
+    isStreamingActive?: () => boolean
+  ) => {
+    const threadId = typeof payload?.threadId === 'string' ? payload.threadId.trim() : '';
+    if (!threadId) return;
+
+    if (currentThread.value?.id === threadId && isStreamingActive?.()) {
+      return;
+    }
+
+    externalDirtyThreadIds.add(threadId);
+    void refreshThreads();
+
+    if (currentThread.value?.id !== threadId || !runtime) return;
+
+    await selectThread(threadId, { force: true, preserveToolState: true });
   };
 
   const handleThreadDeleted = async (threadId: string) => {
@@ -460,9 +543,14 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
     const { electronAPI } = requireRuntime();
 
     try {
-      await electronAPI.chat.threads.update(activeThread.id, {
+      const updated = await electronAPI.chat.threads.update(activeThread.id, {
         workspace_id: normalizedValue,
       });
+      if (updated && currentThread.value?.id === activeThread.id) {
+        currentThread.value = updated;
+        syncWorkspaceState(updated);
+      }
+      void refreshThreads();
     } catch (error) {
       threadSessionLogger.event({
         level: 'warn',
@@ -674,6 +762,9 @@ export const useThreadSessionStore = defineStore('threadSession', () => {
     refreshThreads,
     createNewThread,
     selectThread,
+    reloadThread,
+    handleExternalThreadsUpdated,
+    handleExternalThreadMessagesUpdated,
     handleThreadDeleted,
     updateThreadTitle,
     updateThreadTitleById,

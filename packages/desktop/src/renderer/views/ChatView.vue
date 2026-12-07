@@ -47,12 +47,27 @@
         :class="{ 'chat-header-leading-clear': sidebar.isCollapsed.value }"
       >
         <div class="chat-header-title-row">
-          <!-- Where tools will run. Leading seat of the title row, outside the
-               composer: it is conversation context, not a send-time option. -->
-          <WorkspaceSelector />
-          <span v-if="currentThread" class="chat-header-sep" aria-hidden="true"></span>
-          <h1 v-if="currentThread" class="chat-header-title" :title="currentThread.title">
-            {{ currentThread.title }}
+          <!-- Read-only top-left context breadcrumb: current workspace + thread title. -->
+          <div
+            class="chat-header-workspace-readonly"
+            :class="{ 'is-empty': !activeWorkspace }"
+            :title="activeWorkspace?.path || t('chat.workspace.noWorkspace')"
+          >
+            <FolderOpen class="chat-header-workspace-icon" :size="13" aria-hidden="true" />
+            <span class="chat-header-workspace-name">
+              {{ activeWorkspace?.name || t('chat.workspace.noWorkspace') }}
+            </span>
+            <span v-if="activeWorkspace?.path" class="chat-header-workspace-path">
+              {{ formatCompactWorkspacePath(activeWorkspace.path) }}
+            </span>
+          </div>
+          <span class="chat-header-sep" aria-hidden="true">/</span>
+          <h1
+            class="chat-header-title"
+            :class="{ 'is-placeholder': !currentThread }"
+            :title="currentThread?.title || t('chat.sidebar.newChat')"
+          >
+            {{ currentThread?.title || t('chat.sidebar.newChat') }}
           </h1>
           <span v-if="currentThreadOrigin?.isExternal" class="thread-origin-chip">
             {{ currentThreadOrigin.channelLabel || currentThreadOrigin.sourceLabel || 'External' }}
@@ -198,6 +213,7 @@
             {{ t('common.cancel') }}
           </button>
         </div>
+        <WorkspaceSelector :locked="isWorkspaceLocked" />
         <ChatInput
           ref="chatInputRef"
           :thread-id="currentThread?.id || ''"
@@ -223,13 +239,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, nextTick, watch, onBeforeUnmount } from 'vue';
-import { PanelLeftDashed, SquarePen } from '@lucide/vue';
+import { computed, ref, nextTick, watch, onBeforeUnmount, onMounted } from 'vue';
+import { FolderOpen, PanelLeftDashed, SquarePen } from '@lucide/vue';
 import { storeToRefs } from 'pinia';
 import Sidebar from '../components/Sidebar.vue';
 import WelcomeScreen from '../components/WelcomeScreen.vue';
 import WorkspaceSelector from '../components/WorkspaceSelector.vue';
 import { useSidebar } from '../composables/useSidebar';
+import { formatCompactWorkspacePath, useWorkspaces } from '../composables/useWorkspaces';
 import ChatInput from '../components/ChatInput.vue';
 import ChatMessageItem from '../components/chat/ChatMessageItem.vue';
 import ChatSessionStatsBar from '../components/chat/ChatSessionStatsBar.vue';
@@ -305,7 +322,10 @@ const chatInstance = createChatInstance({
 });
 const chat = chatInstance.chat;
 const messageStore = chatInstance.messageStore;
-const chatMessages = computed<ChatUiMessage[]>(() => chat.messages);
+const chatMessages = computed<ChatUiMessage[]>(() => {
+  void messageStore.revision;
+  return [...chat.messages];
+});
 const messagesContainer = ref<HTMLElement | null>(null);
 const chatInputRef = ref<ChatInputExpose | null>(null);
 const showRunPanel = ref(false);
@@ -337,6 +357,10 @@ watch(chatInstance.status, status => {
 const createMessageId = () => createPrefixedId('msg');
 const { handleMarkdownClick } = useMarkdownCopy();
 const sidebar = useSidebar();
+const { selectedWorkspace: activeWorkspace, loadWorkspaces } = useWorkspaces();
+onMounted(() => {
+  void loadWorkspaces();
+});
 const { loadToolSources, getMcpServerLabel } = useToolMetadata({
   electronAPI,
 });
@@ -349,9 +373,18 @@ const { latestAssistantTokenUsage, sessionPerfStats } = useChatUsage(
 
 const showMessageCount = computed(() => chatMessages.value.length > 0);
 const showWelcomeScreen = computed(() => showWelcome.value && chatMessages.value.length === 0);
-const isWorkspaceLocked = computed(
-  () => Boolean(currentThread.value?.id) && chatMessages.value.length > 0
+const isStreamingActive = computed(
+  () => chatInstance.status.value === 'submitted' || chatInstance.status.value === 'streaming'
 );
+const isWorkspaceLocked = computed(() => {
+  if (isStreamingActive.value) return true;
+  if (!currentThread.value?.id || chatMessages.value.length === 0) return false;
+  const boundWorkspaceId =
+    typeof currentThread.value.workspace_id === 'string'
+      ? currentThread.value.workspace_id.trim()
+      : '';
+  return boundWorkspaceId.length > 0;
+});
 
 const currentThreadOrigin = computed(() =>
   currentThread.value ? getThreadOriginInfo(currentThread.value) : null
@@ -524,6 +557,14 @@ useChatViewLifecycle({
   loadToolSources,
   electronAPI,
   handleAwaiterPush,
+  handleExternalThreadsUpdated: () =>
+    threadSession.handleExternalThreadsUpdated(() => isStreamingActive.value),
+  handleExternalWorkspacesUpdated: async () => {
+    await loadWorkspaces(true);
+    await refreshThreads();
+  },
+  handleExternalThreadMessagesUpdated: payload =>
+    threadSession.handleExternalThreadMessagesUpdated(payload, () => isStreamingActive.value),
 });
 </script>
 

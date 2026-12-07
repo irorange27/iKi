@@ -56,8 +56,8 @@ const restart = async () => {
 
 .dev-restart-text h3 {
   margin: 0 0 2px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--text-primary);
 }
 

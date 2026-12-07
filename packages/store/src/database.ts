@@ -14,7 +14,15 @@ import path from 'node:path';
 import { parse as parseToml, stringify as stringifyToml, TomlError } from 'smol-toml';
 
 import { getUserDataPath } from '@iki/core/platform';
-import { commitRows, readRows, setDefaultStoreRootResolver, setStoreRoot, storeRoot } from './collection';
+import {
+  commitRows,
+  readRows,
+  setDefaultStoreRootResolver,
+  setStoreRoot,
+  storeRoot,
+  withCollectionLock,
+} from './collection';
+import { atomicWriteFileSync, withFileLockSync } from './file_lock';
 
 let pathOverride: string | null = null;
 
@@ -65,23 +73,30 @@ const STARTER_PERSONA_MD = `<!-- iKi persona & global user instructions. Edit fr
 You are iKi.
 `;
 
+const writeStarterFileIfMissing = (
+  filePath: string,
+  content: string,
+  mode?: number
+): void => {
+  try {
+    fs.writeFileSync(filePath, content, {
+      encoding: 'utf8',
+      flag: 'wx',
+      ...(mode !== undefined ? { mode } : {}),
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+  }
+};
+
 const ensureHomeScaffold = (dir: string): void => {
   if (!dir) return;
   for (const sub of ['sessions', 'skills', 'state', 'profiles']) {
     fs.mkdirSync(path.join(dir, sub), { recursive: true });
   }
-  const modelsFile = path.join(dir, 'models.toml');
-  if (!fs.existsSync(modelsFile)) {
-    fs.writeFileSync(modelsFile, STARTER_MODELS_TOML, { encoding: 'utf8', mode: 0o600 });
-  }
-  const settingsFile = path.join(dir, SETTINGS_FILE);
-  if (!fs.existsSync(settingsFile)) {
-    fs.writeFileSync(settingsFile, STARTER_SETTINGS_TOML, 'utf8');
-  }
-  const personaFile = path.join(dir, 'PERSONA.md');
-  if (!fs.existsSync(personaFile)) {
-    fs.writeFileSync(personaFile, STARTER_PERSONA_MD, 'utf8');
-  }
+  writeStarterFileIfMissing(path.join(dir, 'models.toml'), STARTER_MODELS_TOML, 0o600);
+  writeStarterFileIfMissing(path.join(dir, SETTINGS_FILE), STARTER_SETTINGS_TOML);
+  writeStarterFileIfMissing(path.join(dir, 'PERSONA.md'), STARTER_PERSONA_MD);
 };
 
 // The desktop app never calls initializeDatabase; the store resolves its directory
@@ -139,13 +154,14 @@ const readSettingsToml = (): unknown => {
 
 const writeSettingsToml = (value: unknown): void => {
   const file = settingsTomlPath();
-  fs.mkdirSync(path.dirname(file), { recursive: true });
   const cleaned = stripNullish(value);
   const record =
     cleaned && typeof cleaned === 'object' && !Array.isArray(cleaned)
       ? (cleaned as Record<string, unknown>)
       : {};
-  fs.writeFileSync(file, stringifyToml(record), 'utf8');
+  withFileLockSync(file, () => {
+    atomicWriteFileSync(file, stringifyToml(record));
+  });
 };
 
 export const getConfig = (key: string): unknown => {
@@ -168,10 +184,12 @@ export const setConfig = (key: string, value: unknown): void => {
     writeSettingsToml(value);
     return;
   }
-  const rows = readRows<{ key: string; value: string }>('config');
-  const next = rows.filter(entry => entry.key !== key);
-  next.push({ key, value: JSON.stringify(value) });
-  commitRows('config', next);
+  withCollectionLock('config', () => {
+    const rows = readRows<{ key: string; value: string }>('config');
+    const next = rows.filter(entry => entry.key !== key);
+    next.push({ key, value: JSON.stringify(value) });
+    commitRows('config', next);
+  });
 };
 
 /** Legacy JSON config import. Reads a file, if present, into the config collection. */

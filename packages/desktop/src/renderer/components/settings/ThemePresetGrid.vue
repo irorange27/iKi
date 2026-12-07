@@ -102,104 +102,103 @@ const formatVariantMeta = (variants: ThemeVariant[]): string =>
 <style scoped>
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 10px;
 }
 
 .preset-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 88%, transparent);
-  border-radius: 18px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-primary) 96%, transparent) 0%,
-    var(--bg-primary) 100%
-  );
+  gap: 8px;
+  padding: 12px 14px;
+  border: 0.5px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
   color: var(--text-primary);
   cursor: pointer;
   text-align: left;
   transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    box-shadow 0.14s ease;
 }
 
 .preset-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--accent-color) 42%, var(--border-color));
-  box-shadow: var(--surface-shadow-md);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
 }
 
 .preset-card.selected {
   border-color: var(--accent-color);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent-color) 32%, transparent),
-    0 18px 30px rgba(var(--accent-rgb), 0.15);
+  background: color-mix(in srgb, var(--accent-color) 7%, var(--bg-primary));
+  box-shadow: inset 0 0 0 0.5px var(--accent-color);
 }
 
 .preset-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .preset-swatches {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .preset-swatch {
-  width: 24px;
-  height: 24px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--border-color) 72%, transparent);
-  box-shadow: var(--surface-inset-highlight);
+  border: 0.5px solid var(--border-strong);
 }
 
 .preset-check {
   color: var(--accent-color);
+  flex-shrink: 0;
 }
 
 .preset-badges {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .preset-badge {
-  padding: 4px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+  background: rgba(var(--accent-rgb), 0.12);
   color: var(--accent-color);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .preset-card-title {
-  font-size: 1.02em;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
 }
 
 .preset-card-meta {
-  color: var(--text-secondary);
-  font-size: 0.9em;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.3;
 }
 
 .preset-card-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  margin-top: 2px;
 }
 
 .mini-btn {
-  min-height: 32px;
-  padding: 7px 12px;
-  font-size: 13px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 </style>

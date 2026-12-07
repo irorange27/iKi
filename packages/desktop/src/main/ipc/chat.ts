@@ -19,6 +19,9 @@ export const registerChatIpc = (): void => {
   ipcMain.handle('chat:threads:export-markdown', (_, threadId: string) =>
     chatService.exportThreadMarkdown(threadId)
   );
+  ipcMain.handle('chat:threads:compact', async (_, threadId: string) =>
+    toPlainData(await chatService.compactThread(threadId))
+  );
   ipcMain.handle('chat:threads:delete', (_, id) => chatService.deleteThread(id));
 
   ipcMain.handle('chat:messages:list', (_, threadId) => chatService.listMessages(threadId));

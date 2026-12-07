@@ -8,9 +8,9 @@ import { wirePlatformContext } from '@iki/core/platform_wiring';
 import { initializeDatabase } from '@iki/store/database';
 import { addProvider, getProviders } from '@iki/store/providers';
 import { getMcpManager } from '@iki/harness/mcp';
+import { bootstrapProvidersFromEnv } from '@iki/harness/providers';
 import { formatMcpBannerSummary } from '../src/mcp_commands';
 import {
-  bootstrapProvidersFromEnv,
   formatMissingProviderGuide,
   runCliOnboardingWizard,
 } from '../src/onboarding';

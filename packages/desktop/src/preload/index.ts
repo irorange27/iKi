@@ -30,6 +30,7 @@ import type {
   ProviderInput,
   ChatThreadInput,
   ChatMessageInput,
+  ThreadMessagesUpdatedEvent,
 } from '../shared/electron_api';
 
 const subscribe = <T>(channel: string, callback: (payload: T) => void): (() => void) => {
@@ -96,6 +97,8 @@ const electronApi: ElectronApi = {
         ipcRenderer.invoke('chat:threads:update', id, thread),
       exportMarkdown: (threadId: string) =>
         ipcRenderer.invoke('chat:threads:export-markdown', threadId),
+      compact: (threadId: string) =>
+        ipcRenderer.invoke('chat:threads:compact', threadId),
       delete: (id: string) => ipcRenderer.invoke('chat:threads:delete', id),
       searchContent: (query: string, limit?: number) =>
         ipcRenderer.invoke('chat:threads:search-content', query, limit),
@@ -130,6 +133,7 @@ const electronApi: ElectronApi = {
   workspaces: {
     list: () => ipcRenderer.invoke('workspaces:list'),
     getVisible: () => ipcRenderer.invoke('workspaces:getVisible'),
+    getById: (id: string) => ipcRenderer.invoke('workspaces:getById', id),
     pickDirectory: () => ipcRenderer.invoke('workspaces:pickDirectory'),
     initAgentInstructions: (threadId: string) =>
       ipcRenderer.invoke('workspaces:init-agent-instructions', threadId),
@@ -158,11 +162,13 @@ const electronApi: ElectronApi = {
       subscribe('speech:download-progress', callback),
   },
   skills: {
-    list: () => ipcRenderer.invoke('skills:list'),
-    roots: () => ipcRenderer.invoke('skills:roots'),
-    openRoot: (source?: 'user' | 'agent') => ipcRenderer.invoke('skills:open-root', source),
-    openSkill: (id: string) => ipcRenderer.invoke('skills:open-skill', id),
-    read: (id: string, options?: { maxChars?: number }) =>
+    list: (options?: { workspacePath?: string }) => ipcRenderer.invoke('skills:list', options),
+    roots: (options?: { workspacePath?: string }) => ipcRenderer.invoke('skills:roots', options),
+    openRoot: (source?: 'user' | 'agent', options?: { workspacePath?: string }) =>
+      ipcRenderer.invoke('skills:open-root', source, options),
+    openSkill: (id: string, options?: { workspacePath?: string }) =>
+      ipcRenderer.invoke('skills:open-skill', id, options),
+    read: (id: string, options?: { maxChars?: number; workspacePath?: string }) =>
       ipcRenderer.invoke('skills:read', id, options),
   },
   awaiters: {
@@ -199,6 +205,10 @@ const electronApi: ElectronApi = {
       ipcRenderer.invoke('devtools:resolve-element', request),
   },
   onOpenSettings: (callback: () => void) => subscribe('app:open-settings', callback),
+  onThreadsUpdated: (callback: () => void) => subscribe('threads:updated', () => callback()),
+  onWorkspacesUpdated: (callback: () => void) => subscribe('workspaces:updated', () => callback()),
+  onThreadMessagesUpdated: (callback: (payload: ThreadMessagesUpdatedEvent) => void) =>
+    subscribe('thread:messages-updated', callback),
   closeWindow: () => ipcRenderer.send('close-window'),
   setWindowShadow: (enabled: boolean) => ipcRenderer.send('window:set-shadow', enabled),
 };

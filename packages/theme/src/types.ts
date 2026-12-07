@@ -46,16 +46,31 @@ export interface ThemeSlotPalette {
   bgPrimary: string;
   bgSecondary: string;
   bgTertiary: string;
+  bgSurface: string;
+  bgElevated: string;
+  bgCode: string;
+  bgCodeHeader: string;
+  bgPopover: string;
   bgHover: string;
   bgActive: string;
   surfaceInsetHighlight: string;
   surfaceShadowSm: string;
   surfaceShadowMd: string;
   surfaceShadowLg: string;
+  elevationSoft: string;
+  elevationPanel: string;
+  elevationProminent: string;
   textPrimary: string;
   textSecondary: string;
   textMuted: string;
+  borderSubtle: string;
   borderColor: string;
+  borderStrong: string;
+  btnPrimaryBg: string;
+  btnPrimaryHover: string;
+  btnPrimaryFg: string;
+  scrollbarThumb: string;
+  scrollbarThumbHover: string;
   accentColor: string;
   accentHover: string;
   accentContrast: string;
@@ -136,16 +151,31 @@ export const THEME_SLOT_TO_CSS_VARIABLE = {
   bgPrimary: '--theme-bg-primary',
   bgSecondary: '--theme-bg-secondary',
   bgTertiary: '--theme-bg-tertiary',
+  bgSurface: '--theme-bg-surface',
+  bgElevated: '--theme-bg-elevated',
+  bgCode: '--theme-bg-code',
+  bgCodeHeader: '--theme-bg-code-header',
+  bgPopover: '--theme-bg-popover',
   bgHover: '--theme-bg-hover',
   bgActive: '--theme-bg-active',
   surfaceInsetHighlight: '--theme-surface-inset-highlight',
   surfaceShadowSm: '--theme-surface-shadow-sm',
   surfaceShadowMd: '--theme-surface-shadow-md',
   surfaceShadowLg: '--theme-surface-shadow-lg',
+  elevationSoft: '--theme-elevation-soft',
+  elevationPanel: '--theme-elevation-panel',
+  elevationProminent: '--theme-elevation-prominent',
   textPrimary: '--theme-text-primary',
   textSecondary: '--theme-text-secondary',
   textMuted: '--theme-text-muted',
+  borderSubtle: '--theme-border-subtle',
   borderColor: '--theme-border-color',
+  borderStrong: '--theme-border-strong',
+  btnPrimaryBg: '--theme-btn-primary-bg',
+  btnPrimaryHover: '--theme-btn-primary-hover',
+  btnPrimaryFg: '--theme-btn-primary-fg',
+  scrollbarThumb: '--theme-scrollbar-thumb',
+  scrollbarThumbHover: '--theme-scrollbar-thumb-hover',
   accentColor: '--theme-accent-color',
   accentHover: '--theme-accent-hover',
   accentContrast: '--theme-accent-contrast',

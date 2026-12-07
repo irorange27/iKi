@@ -16,6 +16,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { atomicWriteFileSync, withFileLockSync } from '@iki/store/file_lock';
+
 export type StoredSessionEvent = {
   revision: number;
   type: string;
@@ -148,7 +150,7 @@ const messageIdOf = (payload: unknown): string | undefined => {
   return typeof nested === 'string' ? nested : undefined;
 };
 
-/** One JSONL file per thread, appended synchronously. Single-process by contract. */
+/** One JSONL file per thread, serialized per-session across processes via an atomic lockfile. */
 export const createJsonlSessionLogStore = (rootDir: string): SessionLogStore => {
   fs.mkdirSync(rootDir, { recursive: true });
 
@@ -170,20 +172,22 @@ export const createJsonlSessionLogStore = (rootDir: string): SessionLogStore => 
     append(threadId, expectedRevision, events) {
       if (events.length === 0) return headRevision(threadId);
       const file = fileFor(rootDir, threadId);
-      const current = headRevision(threadId);
-      if (expectedRevision !== null && current !== expectedRevision) return null;
+      return withFileLockSync(file, () => {
+        const current = headRevision(threadId);
+        if (expectedRevision !== null && current !== expectedRevision) return null;
 
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      ensureHeader(threadId, file);
-      repairTornTail(file);
-      const now = new Date().toISOString();
-      const batch: BatchLine = {
-        kind: 'batch',
-        firstRevision: current + 1,
-        events: events.map(event => ({ ...event, createdAt: now })),
-      };
-      fs.appendFileSync(file, `${JSON.stringify(batch)}\n`);
-      return current + events.length;
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        ensureHeader(threadId, file);
+        repairTornTail(file);
+        const now = new Date().toISOString();
+        const batch: BatchLine = {
+          kind: 'batch',
+          firstRevision: current + 1,
+          events: events.map(event => ({ ...event, createdAt: now })),
+        };
+        fs.appendFileSync(file, `${JSON.stringify(batch)}\n`);
+        return current + events.length;
+      });
     },
 
     readThread(threadId, types, match) {
@@ -198,11 +202,15 @@ export const createJsonlSessionLogStore = (rootDir: string): SessionLogStore => 
     headRevision,
 
     deleteThread(threadId) {
-      try {
-        fs.unlinkSync(fileFor(rootDir, threadId));
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-      }
+      const file = fileFor(rootDir, threadId);
+      if (!fs.existsSync(file)) return;
+      withFileLockSync(file, () => {
+        try {
+          fs.unlinkSync(file);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+      });
     },
 
     forkThread(sourceThreadId, targetThreadId, upToRevision) {
@@ -212,39 +220,40 @@ export const createJsonlSessionLogStore = (rootDir: string): SessionLogStore => 
       if (sourceThreadId === targetThreadId) {
         throw new Error('forkThread targetThreadId must differ from sourceThreadId.');
       }
-      if (headRevision(targetThreadId) > 0) {
-        throw new Error(`Cannot fork into non-empty thread "${targetThreadId}".`);
-      }
-
-      const sourceEvents = eventsOf(sourceThreadId).filter(event =>
-        typeof upToRevision === 'number' ? event.revision <= upToRevision : true
-      );
-      const forkedRevision = sourceEvents.at(-1)?.revision ?? 0;
       const targetFile = fileFor(rootDir, targetThreadId);
-      fs.mkdirSync(path.dirname(targetFile), { recursive: true });
+      return withFileLockSync(targetFile, () => {
+        if (headRevision(targetThreadId) > 0) {
+          throw new Error(`Cannot fork into non-empty thread "${targetThreadId}".`);
+        }
 
-      const header: HeaderLine = {
-        kind: 'header',
-        version: HEADER_VERSION,
-        threadId: targetThreadId,
-        forkedFrom: { threadId: sourceThreadId, revision: forkedRevision },
-      };
-      const lines = [`${JSON.stringify(header)}\n`];
-      if (sourceEvents.length > 0) {
-        const batch: BatchLine = {
-          kind: 'batch',
-          firstRevision: 1,
-          events: sourceEvents.map(({ type, version, payload, createdAt }) => ({
-            type,
-            version,
-            payload,
-            createdAt,
-          })),
+        const sourceEvents = eventsOf(sourceThreadId).filter(event =>
+          typeof upToRevision === 'number' ? event.revision <= upToRevision : true
+        );
+        const forkedRevision = sourceEvents.at(-1)?.revision ?? 0;
+
+        const header: HeaderLine = {
+          kind: 'header',
+          version: HEADER_VERSION,
+          threadId: targetThreadId,
+          forkedFrom: { threadId: sourceThreadId, revision: forkedRevision },
         };
-        lines.push(`${JSON.stringify(batch)}\n`);
-      }
-      fs.writeFileSync(targetFile, lines.join(''), 'utf8');
-      return sourceEvents.length;
+        const lines = [`${JSON.stringify(header)}\n`];
+        if (sourceEvents.length > 0) {
+          const batch: BatchLine = {
+            kind: 'batch',
+            firstRevision: 1,
+            events: sourceEvents.map(({ type, version, payload, createdAt }) => ({
+              type,
+              version,
+              payload,
+              createdAt,
+            })),
+          };
+          lines.push(`${JSON.stringify(batch)}\n`);
+        }
+        atomicWriteFileSync(targetFile, lines.join(''));
+        return sourceEvents.length;
+      });
     },
 
     findMessage(messageId, threadId) {

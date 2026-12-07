@@ -18,7 +18,7 @@
         {{ t('a11y.skipToComposer') }}
       </a>
     </div>
-    <div v-if="!isCompanion" class="titlebar-drag-region"></div>
+    <div v-if="!isCompanion && !isWebRuntime" class="titlebar-drag-region"></div>
     <CompanionView v-if="isCompanion" />
     <SettingsView
       v-else-if="isSettings"
@@ -27,6 +27,16 @@
     />
     <ChatView v-else />
     <ConfirmDialog />
+    <WebDirectoryPickerModal v-if="isWebRuntime" />
+    <div
+      v-if="isWebRuntime && webConnectionState === 'reconnecting'"
+      class="web-reconnect-pill"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="web-reconnect-dot" />
+      <span>Reconnecting to iKi host…</span>
+    </div>
   </div>
 </template>
 
@@ -36,16 +46,20 @@ import SettingsView from './views/SettingsView.vue';
 import ChatView from './views/ChatView.vue';
 import CompanionView from './views/CompanionView.vue';
 import ConfirmDialog from './components/common/ConfirmDialog.vue';
+import WebDirectoryPickerModal from './components/WebDirectoryPickerModal.vue';
 import { useAppConfig } from './composables/useAppConfig';
 import { useAppLocale } from './composables/useAppLocale';
 import { useI18n } from './i18n';
 import { createSidebar } from './composables/useSidebar';
 import { useTheme } from './composables/useTheme';
 import { getElectronApiMethod } from './services/electron_api';
+import { useWebRuntimeState } from './services/web_electron_api';
 import {
   createElectronSettingsClient,
   provideSettingsClient,
 } from './services/settings_client';
+
+const { isWebRuntime, connectionState: webConnectionState } = useWebRuntimeState();
 
 createSidebar();
 provideSettingsClient(createElectronSettingsClient());
@@ -224,5 +238,39 @@ html.companion-shell-mode .app-container {
 .titlebar-drag-region a,
 .titlebar-drag-region input {
   -webkit-app-region: no-drag;
+}
+
+/* Web runtime: no macOS frameless window border or traffic-light offset. */
+:root[data-runtime='web'] .app-container {
+  border: 0;
+  box-shadow: none;
+}
+
+:root[data-runtime='web'] .skip-links {
+  left: 14px;
+}
+
+.web-reconnect-pill {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: var(--z-overlay);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.web-reconnect-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning-color, #e0af68);
 }
 </style>

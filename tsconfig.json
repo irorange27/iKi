@@ -80,6 +80,12 @@
       ],
       "@iki/im/*": [
         "./packages/im/src/*"
+      ],
+      "@iki/web": [
+        "./packages/web/src/index.ts"
+      ],
+      "@iki/web/*": [
+        "./packages/web/src/*"
       ]
     },
     "typeRoots": [
@@ -100,6 +106,7 @@
     "packages/system-prompt/src/**/*",
     "packages/tools/src/**/*",
     "packages/cli/src/**/*",
-    "packages/im/src/**/*"
+    "packages/im/src/**/*",
+    "packages/web/src/**/*"
   ]
 }

@@ -2,14 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import type { SlashCommand } from '@earendil-works/pi-tui';
-import { getSessionEventRevision } from '@iki/session/session_events';
-import { listAgentRunSteps, listAgentRunsByThread } from '@iki/store/agent_runs';
 import { getProviders } from '@iki/store/providers';
-import {
-  getCachedInputTokens,
-  getUncachedInputTokens,
-  type TokenUsageCounts,
-} from '@iki/core/utils/token_usage';
 import { getAppConfig } from '@iki/harness/config';
 import { getBuiltinToolNames } from '@iki/harness/tools';
 import {
@@ -21,16 +14,9 @@ import {
 import { getSkillRootsForUi, listSkills } from '@iki/harness/tools/skills';
 import { inspectAgentInstructionsForWorkspace } from '@iki/harness/turn_prep/context_blocks';
 import {
-  deriveThreadTitleFromPrompt,
-  isPlaceholderThreadTitle,
-} from '@iki/harness/turn_prep/thread_hints';
-import {
   rebuildThreadViewFromEvents,
   selectMessagesForCompaction,
 } from '@iki/harness/thread_session/session_log';
-import type { ChatService } from '@iki/harness/thread_session';
-import type { McpManager } from '@iki/harness/mcp';
-import type { SwarmManager } from '@iki/harness/swarm';
 import { copyLastAssistantReply } from './clipboard';
 import {
   executeMcpSlashCommand,
@@ -38,80 +24,35 @@ import {
   getMcpSlashCompletions,
 } from './mcp_commands';
 import { executeSwarmSlashCommand } from './swarm_commands';
-import type { RexProgramResumeController } from './rex_protocol';
+import {
+  adoptThreadState,
+  clipSingleLine,
+  countThreadTurnsAndSteps,
+  ensureThreadExists,
+  normalizeReasoningEffortInput,
+  pruneEmptyThreadIfUnused,
+  readMessagePreview,
+  REASONING_EFFORT_LEVELS,
+  resolveThreadDisplayTitle,
+  type InteractiveCliState,
+  type UsageTotals,
+} from './thread_state';
 
-export type InteractiveCliState = {
-  chatService: ChatService;
-  swarmManager?: SwarmManager;
-  mcpManager?: McpManager;
-  resumeController?: RexProgramResumeController;
-  dataDir: string;
-  threadId: string;
-  providerType: string;
-  providerId?: string;
-  model: string;
-  workspace?: string;
-  tools?: string[];
-  mcpServerIds?: string[];
-  skills?: string[];
-  skillMode: 'manual' | 'auto';
-  initialPrompt?: string;
-};
-
-export type UsageTotals = {
-  turns: number;
-  uncachedInputTokens: number;
-  cacheReadTokens: number;
-  outputTokens: number;
-};
-
-export type TurnTokenUsage = TokenUsageCounts;
-
-export const extractTurnTokenUsage = (data: Record<string, unknown>): TurnTokenUsage => ({
-  ...(typeof data.inputTokens === 'number' ? { inputTokens: data.inputTokens } : {}),
-  ...(typeof data.cacheReadTokens === 'number' ? { cacheReadTokens: data.cacheReadTokens } : {}),
-  ...(typeof data.cacheWriteTokens === 'number'
-    ? { cacheWriteTokens: data.cacheWriteTokens }
-    : {}),
-  ...(typeof data.outputTokens === 'number' ? { outputTokens: data.outputTokens } : {}),
-});
-
-export const accumulateUsageTotals = (totals: UsageTotals, usage: TurnTokenUsage): void => {
-  totals.uncachedInputTokens += getUncachedInputTokens(usage);
-  totals.cacheReadTokens += getCachedInputTokens(usage);
-  totals.outputTokens += Math.max(0, usage.outputTokens ?? 0);
-};
-
-export const formatTurnUsageBadge = (usage: TurnTokenUsage, elapsedSec: string): string =>
-  `[in ${getUncachedInputTokens(usage)} · cache ${getCachedInputTokens(usage)} · out ${Math.max(0, usage.outputTokens ?? 0)} · ${elapsedSec}s]`;
-
-/** Counts persisted user turns and LLM model-inference steps for a thread across runs/restarts. */
-export const countThreadTurnsAndSteps = (
-  threadId: string,
-  messages?: ReadonlyArray<{ role: string }>
-): { turns: number; steps: number } => {
-  const threadMessages = messages ?? rebuildThreadViewFromEvents(threadId).messages;
-  const turns = threadMessages.filter(m => m.role === 'user').length;
-  const steps = listAgentRunsByThread(threadId).reduce(
-    (total, run) =>
-      total + listAgentRunSteps(run.id).filter(step => step.type === 'model').length,
-    0
-  );
-  return { turns, steps };
-};
-
-/** Resolves a human-recognizable thread title, falling back to the first user message for legacy placeholder titles. */
-export const resolveThreadDisplayTitle = (thread: { id: string; title?: string | null }): string => {
-  const rawTitle = thread.title?.trim() ?? '';
-  if (rawTitle && !isPlaceholderThreadTitle(rawTitle)) return rawTitle;
-  const view = rebuildThreadViewFromEvents(thread.id);
-  const firstUser = view.messages.find(m => m.role === 'user');
-  if (firstUser) {
-    const preview = deriveThreadTitleFromPrompt(readMessagePreview(firstUser.parts));
-    if (preview) return preview;
-  }
-  return rawTitle || 'New Chat';
-};
+export {
+  accumulateUsageTotals,
+  adoptThreadState,
+  countThreadTurnsAndSteps,
+  ensureThreadExists,
+  extractTurnTokenUsage,
+  formatTurnUsageBadge,
+  normalizeReasoningEffortInput,
+  pruneEmptyThreadIfUnused,
+  REASONING_EFFORT_LEVELS,
+  resolveThreadDisplayTitle,
+  type InteractiveCliState,
+  type TurnTokenUsage,
+  type UsageTotals,
+} from './thread_state';
 
 export type EnabledModelOption = {
   providerId: string;
@@ -120,42 +61,6 @@ export type EnabledModelOption = {
   qualified: string;
   active: boolean;
   discovered?: boolean;
-};
-
-export const createWorkspaceSelection = (threadId: string, workspacePath: string) => ({
-  threadId,
-  workspaceId: 'cli-workspace',
-  workspace: {
-    id: 'cli-workspace',
-    name: path.basename(workspacePath) || workspacePath,
-    path: workspacePath,
-    is_temporary: false,
-    show_in_list: false,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
-});
-
-const clipSingleLine = (text: string, max = 96): string => {
-  const single = text.replace(/\s+/g, ' ').trim();
-  return single.length > max ? `${single.slice(0, max - 3)}...` : single;
-};
-
-const readMessagePreview = (parts: unknown): string => {
-  if (!Array.isArray(parts)) return '';
-  const text = parts
-    .filter(
-      (part): part is { type: string; text: string } =>
-        Boolean(part) &&
-        typeof part === 'object' &&
-        (part as { type?: unknown }).type === 'text' &&
-        typeof (part as { text?: unknown }).text === 'string'
-    )
-    .map(part => part.text)
-    .join('\n')
-    .trim();
-  if (!text) return `[${parts.length} non-text part(s)]`;
-  return clipSingleLine(text, 120);
 };
 
 const formatJobsLines = (threadId?: string): string[] => {
@@ -343,7 +248,9 @@ export const formatBannerLines = async (state: InteractiveCliState): Promise<str
 const formatHelpLines = (): string[] => [
   'Commands:',
   '  /models                   Pick and switch active model (or /model <id>)',
+  '  /effort [level|default]   View or set reasoning effort (none|minimal|low|medium|high|xhigh)',
   '  /resume                   Pick and resume a saved thread (or /thread <id>)',
+  '  /sync                     Reload active thread messages & metadata from disk',
   '  /new [title]              Start a fresh thread',
   '  /context                  Inspect loaded AGENTS.md, PERSONA.md, skills & tools',
   '  /skills [auto|manual|ids] Pick skills, switch skill mode, or list all',
@@ -410,6 +317,7 @@ const formatContextLines = async (state: InteractiveCliState): Promise<string[]>
     `  Tools:          ${state.tools ? (state.tools.length ? state.tools.join(', ') : '(disabled)') : `default (${builtins.join(', ')})`}`,
     `  MCP:            ${formatMcpBannerSummary(state.mcpManager, { workspacePath: state.workspace, dataDir: state.dataDir })}`,
     `  [tools.shell]:  timeout=${shellCfg.defaultTimeoutMs}ms (max ${shellCfg.maxTimeoutMs}ms), promoteOnTimeout=${shellCfg.promoteOnTimeout}, maxOutput=${shellCfg.maxOutputLines} lines/${shellCfg.maxOutputBytes}B${shellCfg.shellPath ? `, shellPath=${shellCfg.shellPath}` : ''}`,
+    `  Reasoning:      ${state.reasoningEffort ?? 'default'}${state.personality ? ` · personality=${state.personality}` : ''}`,
     `  Compaction:     ${view.compaction ? `active (omitted=${view.compaction.omittedCount}, kept=${view.compaction.keptCount}, anchor=${view.compaction.firstKeptMessageId ?? 'tail'})` : 'none in current thread'}`,
   ];
 };
@@ -429,39 +337,25 @@ const formatModelsLines = async (
   ];
 };
 
-export const ensureThreadExists = (
-  state: InteractiveCliState,
-  id: string,
-  title: string
-): void => {
-  if (!state.chatService.getThread(id)) {
-    state.chatService.createThread({
-      id,
-      title,
-      provider_type: state.providerType,
-      ...(state.providerId ? { provider_id: state.providerId } : {}),
-      model: state.model,
-    });
-  }
-};
-
-/** Removes an unused thread (zero session events, zero runs, no active swarm) so empty sessions do not pollute /resume. */
-export const pruneEmptyThreadIfUnused = (
-  state: InteractiveCliState,
-  threadId: string
-): boolean => {
-  const id = threadId.trim();
-  if (!id) return false;
-  if (!state.chatService.getThread(id)) return false;
-  if (getSessionEventRevision(id) > 0) return false;
-  if (listAgentRunsByThread(id).length > 0) return false;
-  if (state.swarmManager?.getSwarmForThread(id)) return false;
-  state.chatService.deleteThread(id);
-  return true;
-};
-
 export const buildSlashCommands = (state: InteractiveCliState): SlashCommand[] => [
   { name: 'models', description: 'Interactive model picker & switcher' },
+  {
+    name: 'effort',
+    description: 'View or set reasoning effort level',
+    argumentHint: 'default | none | minimal | low | medium | high | xhigh',
+    getArgumentCompletions: prefix => {
+      const lower = prefix.toLowerCase();
+      const items = [
+        { value: 'default', label: 'default', description: 'Use provider/model default reasoning effort' },
+        ...REASONING_EFFORT_LEVELS.map(level => ({
+          value: level,
+          label: level,
+          description: `Set reasoning effort to ${level}`,
+        })),
+      ].filter(item => !lower || item.value.includes(lower));
+      return items.length ? items : null;
+    },
+  },
   {
     name: 'model',
     description: 'Pick or switch active model',
@@ -584,6 +478,8 @@ export const buildSlashCommands = (state: InteractiveCliState): SlashCommand[] =
     },
   },
   { name: 'history', description: 'Inspect messages & compaction checkpoint' },
+  { name: 'sync', description: 'Reload active thread messages & metadata from disk' },
+  { name: 'reload', description: 'Alias for /sync' },
   { name: 'compact', description: 'Compact older turns into a persistent checkpoint' },
   { name: 'copy', description: 'Copy the last assistant reply to the clipboard' },
   { name: 'usage', description: 'Show session token & cache usage' },
@@ -596,6 +492,7 @@ export const buildSlashCommands = (state: InteractiveCliState): SlashCommand[] =
 export type SlashCommandOutcome =
   | { kind: 'handled'; lines: string[] }
   | { kind: 'clear'; lines: string[] }
+  | { kind: 'sync' }
   | { kind: 'run-swarm'; prompt: string; swarmId: string; created: boolean }
   | { kind: 'watch-swarm'; target?: string }
   | { kind: 'pick-model' | 'pick-thread' | 'pick-skill' | 'pick-job' }
@@ -612,8 +509,8 @@ export const executeSlashCommand = async (
   const arg = spaceIdx >= 0 ? trimmed.slice(spaceIdx + 1).trim() : '';
 
   const allCommandNames = [
-    '/help', '/models', '/model', '/resume', '/threads', '/thread', '/new',
-    '/history', '/context', '/system', '/persona', '/tools', '/mcp', '/jobs', '/swarm',
+    '/help', '/models', '/model', '/effort', '/resume', '/threads', '/thread', '/new',
+    '/history', '/sync', '/reload', '/context', '/system', '/persona', '/tools', '/mcp', '/jobs', '/swarm',
     '/skills', '/compact', '/copy', '/usage', '/clear', '/exit', '/quit',
   ];
   let cmd = rawCmd;
@@ -654,6 +551,37 @@ export const executeSlashCommand = async (
       ],
     };
   }
+  if (cmd === '/effort') {
+    if (!arg) {
+      return {
+        kind: 'handled',
+        lines: [
+          `Reasoning effort: ${state.reasoningEffort ?? 'default'}`,
+          `Usage: /effort <default|${REASONING_EFFORT_LEVELS.join('|')}>`,
+        ],
+      };
+    }
+    const parsed = normalizeReasoningEffortInput(arg);
+    if (!parsed.valid) {
+      return {
+        kind: 'handled',
+        lines: [
+          `Invalid reasoning effort "${arg}".`,
+          `Allowed values: default, ${REASONING_EFFORT_LEVELS.join(', ')}`,
+        ],
+      };
+    }
+    state.reasoningEffort = parsed.value;
+    state.chatService.updateThread(state.threadId, { reasoning_effort: parsed.value ?? '' });
+    return {
+      kind: 'handled',
+      lines: [
+        parsed.value
+          ? `Set reasoning effort to ${parsed.value}`
+          : 'Reset reasoning effort to default',
+      ],
+    };
+  }
   if (cmd === '/thread') {
     if (!arg) {
       if (options?.interactivePickers) return { kind: 'pick-thread' };
@@ -663,7 +591,9 @@ export const executeSlashCommand = async (
       pruneEmptyThreadIfUnused(state, state.threadId);
     }
     state.threadId = arg;
-    ensureThreadExists(state, state.threadId, 'Interactive CLI');
+    if (!adoptThreadState(state, state.threadId)) {
+      ensureThreadExists(state, state.threadId, 'Interactive CLI');
+    }
     return { kind: 'handled', lines: formatHistoryLines(state.threadId) };
   }
   if (cmd === '/new') {
@@ -695,9 +625,17 @@ export const executeSlashCommand = async (
     return executeMcpSlashCommand(arg, state);
   }
   if (cmd === '/swarm') {
-    return executeSwarmSlashCommand(arg, state, createWorkspaceSelection, options);
+    return executeSwarmSlashCommand(arg, state, options);
   }
   if (cmd === '/history') return { kind: 'handled', lines: formatHistoryLines(state.threadId) };
+  if (cmd === '/sync' || cmd === '/reload') {
+    adoptThreadState(state, state.threadId);
+    if (options?.interactivePickers) return { kind: 'sync' };
+    return {
+      kind: 'handled',
+      lines: [`Synced thread ${state.threadId}`, ...formatHistoryLines(state.threadId)],
+    };
+  }
   if (cmd === '/compact') {
     try {
       const res = await state.chatService.compactThread(state.threadId);

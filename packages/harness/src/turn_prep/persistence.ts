@@ -147,9 +147,10 @@ export const createChatPersistence = (deps: ChatPersistenceDeps) => {
     const nextWorkspaceId = hasWorkspaceUpdate ? normalizeOptionalString(thread.workspace_id) : null;
     const currentWorkspaceId = normalizeOptionalString(existingThread?.workspace_id);
     const workspaceChanged = hasWorkspaceUpdate && nextWorkspaceId !== currentWorkspaceId;
+    const isOneTimeInitialBind = currentWorkspaceId === null && nextWorkspaceId !== null;
 
     const guardedWorkspaceChange =
-      workspaceChanged && !isThreadWorktreeWorkspaceId(nextWorkspaceId);
+      workspaceChanged && !isOneTimeInitialBind && !isThreadWorktreeWorkspaceId(nextWorkspaceId);
 
     if (guardedWorkspaceChange) {
       const messageCount = listMessages(id).length;
@@ -176,6 +177,14 @@ export const createChatPersistence = (deps: ChatPersistenceDeps) => {
         }
         return chatThreadDb.updateChatThread(id, nextThread);
       }
+    }
+
+    if (
+      isOneTimeInitialBind &&
+      !isThreadWorktreeWorkspaceId(nextWorkspaceId) &&
+      thread.work_mode === undefined
+    ) {
+      return chatThreadDb.updateChatThread(id, { ...thread, work_mode: 'work' });
     }
 
     return chatThreadDb.updateChatThread(id, thread);

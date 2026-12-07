@@ -69,12 +69,3 @@ const { t } = useI18n();
   text-align: left;
 }
 </style>
-
-<style scoped>
-/* Rows are <button>s for keyboard reach, but the UA centres button text; the
-   provider name would then clip from both ends instead of ellipsising. Match
-   the left-aligned row text the rows had as <div>s. */
-.provider-list-item {
-  text-align: left;
-}
-</style>

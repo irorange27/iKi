@@ -114,6 +114,37 @@
             />
           </button>
         </div>
+        <div
+          v-else-if="isFilePart(segment.part) && isFileAudio(segment.part)"
+          class="message-media-card"
+        >
+          <div class="message-media-meta">
+            <Music :size="14" class="message-media-icon" aria-hidden="true" />
+            <span class="message-media-name">{{ segment.part.filename || segment.part.mediaType }}</span>
+          </div>
+          <audio controls preload="metadata" :src="segment.part.url" class="message-media-audio" />
+        </div>
+        <div
+          v-else-if="isFilePart(segment.part) && isFileVideo(segment.part)"
+          class="message-media-card"
+        >
+          <video controls preload="metadata" :src="segment.part.url" class="message-media-video" />
+          <div v-if="segment.part.filename" class="message-media-caption">
+            {{ segment.part.filename }}
+          </div>
+        </div>
+        <a
+          v-else-if="isFilePart(segment.part)"
+          class="message-file-chip"
+          :href="segment.part.url"
+          :download="segment.part.filename || undefined"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <FileText :size="14" class="message-media-icon" aria-hidden="true" />
+          <span class="message-file-chip-name">{{ segment.part.filename || segment.part.mediaType }}</span>
+          <span class="message-file-chip-type">{{ segment.part.mediaType }}</span>
+        </a>
         <ToolCallPart
           v-else
           :approval-processing="approvalProcessing(segment.part)"
@@ -135,7 +166,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import VueMarkdown from 'vue-markdown-render';
-import { Brain, ChevronDown } from '@lucide/vue';
+import { Brain, ChevronDown, FileText, Music } from '@lucide/vue';
 
 import {
   type ChatUiMessage,
@@ -300,6 +331,20 @@ const isFileAnImage = (part: {
   mediaType: string;
   filename?: string;
 }): boolean => part.mediaType.startsWith('image/');
+
+const isFileAudio = (part: {
+  type: 'file';
+  url: string;
+  mediaType: string;
+  filename?: string;
+}): boolean => part.mediaType.startsWith('audio/');
+
+const isFileVideo = (part: {
+  type: 'file';
+  url: string;
+  mediaType: string;
+  filename?: string;
+}): boolean => part.mediaType.startsWith('video/');
 
 const getComposerInvocationTokens = (part: unknown) =>
   getComposerInvocationPartData(part)?.tokens ?? [];

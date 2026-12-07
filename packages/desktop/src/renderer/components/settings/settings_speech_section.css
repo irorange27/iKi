@@ -1,7 +1,7 @@
 .speech-models-card {
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
-  padding: 12px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 12px 14px;
   background: var(--bg-primary);
   margin: 10px 0 8px;
 }
@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   margin-bottom: 10px;
 }
 
@@ -22,9 +22,9 @@
   height: 28px;
   min-height: 28px;
   padding: 0 10px;
-  border-radius: 7px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 62%, transparent);
-  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 0.5px solid var(--border-strong);
+  background: transparent;
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
@@ -35,25 +35,28 @@
 }
 
 .speech-btn:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color));
   background: var(--bg-hover);
 }
 
 .speech-btn.is-primary {
-  background: var(--accent-color);
-  border-color: var(--accent-color);
-  color: var(--accent-contrast);
+  background: var(--btn-primary-bg);
+  border-color: transparent;
+  color: var(--btn-primary-fg);
+}
+
+.speech-btn.is-primary:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
 }
 
 .speech-btn.is-success {
-  background: color-mix(in srgb, var(--success-color) 14%, var(--bg-primary));
-  border-color: color-mix(in srgb, var(--success-color) 35%, transparent);
+  background: rgba(var(--success-rgb), 0.12);
+  border-color: rgba(var(--success-rgb), 0.3);
   color: var(--status-success-color);
 }
 
 .speech-btn.is-danger {
-  background: color-mix(in srgb, var(--danger-color) 14%, var(--bg-primary));
-  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
+  background: rgba(var(--danger-rgb), 0.12);
+  border-color: rgba(var(--danger-rgb), 0.35);
   color: var(--danger-color);
 }
 
@@ -62,7 +65,7 @@
 }
 
 .speech-btn:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -70,7 +73,7 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--accent-color) 40%, transparent);
+  border: 2px solid rgba(var(--accent-rgb), 0.35);
   border-top-color: var(--accent-color);
   animation: speechSpin 0.8s linear infinite;
 }
@@ -86,9 +89,9 @@
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 38%, transparent);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--bg-secondary) 55%, transparent);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
 }
 
 .speech-model-row-main {
@@ -106,12 +109,13 @@
 
 .speech-model-name {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .speech-model-stats {
   font-size: 12px;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .speech-model-badge {
@@ -121,15 +125,16 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
+  font-weight: 500;
   color: var(--accent-color);
-  background: color-mix(in srgb, var(--accent-color) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent-color) 28%, transparent);
+  background: rgba(var(--accent-rgb), 0.1);
+  border: 0.5px solid rgba(var(--accent-rgb), 0.25);
 }
 
 .speech-model-badge.is-danger {
   color: var(--danger-color);
-  background: color-mix(in srgb, var(--danger-color) 12%, transparent);
-  border-color: color-mix(in srgb, var(--danger-color) 32%, transparent);
+  background: rgba(var(--danger-rgb), 0.1);
+  border-color: rgba(var(--danger-rgb), 0.3);
 }
 
 .speech-model-actions {
@@ -149,7 +154,7 @@
   background: var(--bg-primary);
   border-radius: 999px;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
+  border: 0.5px solid var(--border-subtle);
 }
 
 .speech-model-progress-bar {
@@ -192,20 +197,20 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
+  border-radius: 12px;
+  border: 0.5px solid var(--border-subtle);
   background: var(--bg-primary);
   margin: 10px 0;
 }
 
 .speech-status.is-ready {
-  border-color: color-mix(in srgb, var(--success-color) 35%, transparent);
-  background: color-mix(in srgb, var(--success-color) 8%, var(--bg-primary));
+  border-color: rgba(var(--success-rgb), 0.3);
+  background: rgba(var(--success-rgb), 0.08);
 }
 
 .speech-status.is-error {
-  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
-  background: color-mix(in srgb, var(--danger-color) 8%, var(--bg-primary));
+  border-color: rgba(var(--danger-rgb), 0.3);
+  background: rgba(var(--danger-rgb), 0.08);
 }
 
 .speech-status-dot {
@@ -227,7 +232,7 @@
 
 .speech-status-title {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .speech-status-detail {

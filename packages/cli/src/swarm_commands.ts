@@ -1,5 +1,6 @@
 import type { SwarmBoardEntry, SwarmManager } from '@iki/harness/swarm';
 import { rebuildThreadViewFromEvents } from '@iki/harness/thread_session/session_log';
+import { bindThreadWorkspace } from '@iki/harness/workspaces/thread_workspace';
 import type { InteractiveCliState, SlashCommandOutcome } from './commands';
 
 const clipLine = (text: string, max = 110): string => {
@@ -132,19 +133,6 @@ const formatSwarmInspectLines = (
 export const executeSwarmSlashCommand = async (
   arg: string,
   state: InteractiveCliState,
-  createWorkspaceSelection: (threadId: string, workspacePath: string) => {
-    threadId: string;
-    workspaceId: string;
-    workspace: {
-      id: string;
-      name: string;
-      path: string;
-      is_temporary: boolean;
-      show_in_list: boolean;
-      created_at: string;
-      updated_at: string;
-    };
-  },
   options?: { interactivePickers?: boolean }
 ): Promise<SlashCommandOutcome> => {
   const swarmManager = state.swarmManager;
@@ -247,7 +235,7 @@ export const executeSwarmSlashCommand = async (
   }
 
   // Otherwise treat `/swarm <task>` as starting/continuing a swarm coordinator turn.
-  const selection = state.workspace ? createWorkspaceSelection(state.threadId, state.workspace) : null;
+  const selection = state.workspace ? bindThreadWorkspace(state.threadId, state.workspace) : null;
   const started = swarmManager.startSwarm({
     coordinatorThreadId: state.threadId,
     title: clipLine(trimmed, 48),

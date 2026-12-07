@@ -20,7 +20,7 @@
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: 7px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
@@ -64,7 +64,7 @@
    and origin ride after it as quiet metadata. */
 .chat-header {
   flex: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .chat-header-title-row {
@@ -95,13 +95,73 @@
   padding-left: 156px;
 }
 
+/* Web runtime: no macOS traffic lights — anchor controls cleanly near the left edge. */
+:root[data-runtime='web'] .chat-chrome-controls {
+  left: 14px;
+}
+
+:root[data-runtime='web'] .chat-header-leading-clear .chat-header-title-row {
+  padding-left: 84px;
+}
+
 /* Divides the workspace seat from the conversation title. Quiet on purpose:
    both are metadata on the same line, neither should read as a control. */
+.chat-header-workspace-readonly {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(360px, 46%);
+  color: var(--text-secondary);
+  font-size: 13px;
+  user-select: none;
+}
+
+.chat-header-workspace-readonly.is-empty {
+  color: var(--text-muted);
+}
+
+.chat-header-workspace-icon {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.chat-header-workspace-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.chat-header-workspace-readonly.is-empty .chat-header-workspace-name {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.chat-header-workspace-path {
+  flex: 0 2 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
 .chat-header-sep {
   flex: none;
-  width: 1px;
-  height: 12px;
-  background: color-mix(in srgb, var(--border-color) 70%, transparent);
+  font-size: 12px;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.chat-header-title.is-placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .chat-header-title {
@@ -129,6 +189,24 @@
 .chat-view-tabs {
   height: clamp(28px, 4vh, 36px);
   padding: 0 clamp(14px, 2.2cqw, var(--chat-content-padding, 24px));
+}
+
+.chat-view-tabs .ui-tab {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.chat-view-tabs .ui-tab:hover {
+  color: var(--text-primary);
+}
+
+.chat-view-tabs .ui-tab[aria-selected='true'] {
+  color: var(--accent-color);
+  border-bottom-color: var(--accent-color);
 }
 
 /* Messages styles */
@@ -242,8 +320,8 @@
 .thread-origin-chip {
   flex: none;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-  background: transparent;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-muted);
   padding: 2px 8px;
   font-size: 11px;
@@ -254,9 +332,9 @@
   width: 100%;
   max-width: var(--chat-column-max);
   margin: 0 auto 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
-  background: var(--bg-tertiary);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-surface);
   color: var(--text-secondary);
   padding: 12px 14px;
   font-size: 12px;
@@ -279,25 +357,31 @@
   gap: 12px;
   border-radius: 12px;
   padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-tertiary);
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   font-size: 12px;
 }
 
 .edit-banner strong {
   color: var(--text-primary);
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .edit-banner-cancel {
-  border: 1px solid var(--border-color);
+  height: 28px;
+  border: 0.5px solid var(--border-strong);
   background: transparent;
   color: var(--text-secondary);
-  padding: 6px 10px;
-  border-radius: 999px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .edit-banner-cancel:hover {

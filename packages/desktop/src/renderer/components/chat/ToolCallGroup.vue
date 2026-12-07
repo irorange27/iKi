@@ -191,21 +191,24 @@ const toggleRow = (part: unknown, index: number) => {
   align-items: center;
   gap: 7px;
   width: fit-content;
-  padding: 3px 8px 3px 6px;
+  min-height: 26px;
+  padding: 2px 8px 2px 6px;
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tool-call-group-summary:hover {
   background: var(--bg-hover);
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 
 .tool-call-group-icon {
@@ -235,13 +238,14 @@ const toggleRow = (part: unknown, index: number) => {
   transform: rotate(0deg);
 }
 
-/* Child rows: quiet list under the summary, joined by a soft tree line. */
+/* Child rows: quiet list under the summary, joined by a crisp tree line. */
 .tool-call-group-rows {
-  margin: 2px 0 0;
-  padding-left: 6px;
-  border-left: 2px solid color-mix(in srgb, var(--border-color) 75%, transparent);
+  margin: 3px 0 2px 11px;
+  padding-left: 10px;
+  border-left: 1.5px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
+  gap: 1px;
 }
 
 .tool-call-row-main {
@@ -249,20 +253,24 @@ const toggleRow = (part: unknown, index: number) => {
   align-items: center;
   gap: 7px;
   width: 100%;
-  padding: 3px 8px;
+  min-height: 26px;
+  padding: 2px 8px;
   border: none;
   border-radius: 8px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 12.5px;
   line-height: 1.5;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .tool-call-row-main:hover {
   background: var(--bg-hover);
+  color: var(--text-secondary);
 }
 
 .tool-call-row-state {
@@ -306,12 +314,13 @@ const toggleRow = (part: unknown, index: number) => {
 .tool-call-row-badge {
   flex: 0 0 auto;
   padding: 0 5px;
-  border-radius: 4px;
-  background: var(--bg-tertiary);
+  border-radius: 5px;
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 9.5px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.03em;
   line-height: 16px;
 }
@@ -322,8 +331,13 @@ const toggleRow = (part: unknown, index: number) => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.tool-call-row-main:hover .tool-call-row-title {
+  color: var(--text-primary);
 }
 
 .tool-call-row-path {

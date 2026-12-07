@@ -89,6 +89,17 @@ export interface GatewayResumeParams {
   runtime?: ResumePrefixRuntime;
 }
 
+export interface WebResumeParams {
+  dataDir: string;
+  host?: string;
+  port?: number;
+  trustedHosts?: readonly string[];
+  noOpen?: boolean;
+  defaultDataDir?: string;
+  commandPrefix?: readonly string[];
+  runtime?: ResumePrefixRuntime;
+}
+
 const sanitizeStatusMessage = (message?: string): string | undefined => {
   if (!message) return undefined;
   const firstLine = message
@@ -423,6 +434,31 @@ export const buildGatewayResumeArgv = (params: GatewayResumeParams): string[] =>
   argv.push('--model', params.model);
   if (params.personality) {
     argv.push('--personality', params.personality);
+  }
+  return argv;
+};
+
+/**
+ * Builds the OSC 7577 `argv` needed to resume a local `iki web` workbench server.
+ */
+export const buildWebResumeArgv = (params: WebResumeParams): string[] => {
+  const argv = [...(params.commandPrefix ?? resolveCliResumePrefix(params.runtime)), 'web'];
+  const defaultDataDir = params.defaultDataDir ?? getDefaultDataDir();
+
+  if (path.resolve(params.dataDir) !== path.resolve(defaultDataDir)) {
+    argv.push('--data-dir', path.resolve(params.dataDir));
+  }
+  if (params.host && params.host !== '127.0.0.1') {
+    argv.push('--host', params.host);
+  }
+  if (params.port !== undefined) {
+    argv.push('--port', String(params.port));
+  }
+  if (params.trustedHosts && params.trustedHosts.length > 0) {
+    argv.push('--trusted-host', params.trustedHosts.join(','));
+  }
+  if (params.noOpen) {
+    argv.push('--no-open');
   }
   return argv;
 };

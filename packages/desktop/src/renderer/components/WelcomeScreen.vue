@@ -6,6 +6,7 @@
       </div>
 
       <div v-if="readyContextLabel" class="welcome-ready-strip">
+        <span class="welcome-ready-dot" aria-hidden="true" />
         <span class="welcome-ready-value ui-text-primary">{{ readyContextLabel }}</span>
       </div>
 

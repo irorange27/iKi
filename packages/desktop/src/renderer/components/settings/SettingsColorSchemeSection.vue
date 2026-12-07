@@ -11,17 +11,18 @@
       </div>
 
       <div class="mode-toolbar">
-        <div class="mode-segment">
+        <div class="mode-segment" role="radiogroup" :aria-label="t('settings.theme.title')">
           <button
             v-for="theme in themeOptions"
             :key="theme"
+            type="button"
             class="mode-pill"
             :class="{ active: config.general.theme === theme }"
             @click="setThemeMode(theme)"
           >
-            <Moon v-if="theme === 'dark'" :size="14" />
-            <Sun v-else-if="theme === 'light'" :size="14" />
-            <MonitorCog v-else :size="14" />
+            <Moon v-if="theme === 'dark'" :size="13" />
+            <Sun v-else-if="theme === 'light'" :size="13" />
+            <MonitorCog v-else :size="13" />
             {{ formatThemeModeLabel(theme) }}
           </button>
         </div>
@@ -32,7 +33,7 @@
       </div>
 
       <div class="search-shell">
-        <Search :size="18" aria-hidden="true" />
+        <Search :size="14" aria-hidden="true" />
         <input
           v-model="searchQuery"
           type="text"
@@ -60,34 +61,33 @@
     />
 
     <div class="settings-card">
-      <div class="card-header">
+      <div class="card-header" :class="{ 'card-header-compact': filteredCustomPresetCards.length === 0 && customPresetSummaries.length === 0 }">
         <div>
           <div class="card-title custom-title-row">
-            <Palette :size="18" />
+            <Palette :size="15" />
             <span>{{ t('settings.theme.customTitle') }}</span>
           </div>
           <div class="card-subtitle">
             {{ t('settings.theme.customDescription') }}
           </div>
         </div>
-        <button class="primary-btn" @click="openCreateThemeModal()">
+        <button class="secondary-btn" type="button" @click="openCreateThemeModal()">
           <Plus :size="14" />
           {{ t('settings.theme.create') }}
         </button>
       </div>
 
-      <div v-if="filteredCustomPresetCards.length === 0" class="custom-empty-state">
+      <div
+        v-if="filteredCustomPresetCards.length === 0 && customPresetSummaries.length > 0"
+        class="custom-empty-state"
+      >
         <div class="custom-empty-message">
-          {{
-            customPresetSummaries.length === 0
-              ? t('settings.theme.emptyCustomInitial')
-              : t('settings.theme.emptyCustomSearch')
-          }}
+          {{ t('settings.theme.emptyCustomSearch') }}
         </div>
       </div>
 
       <ThemePresetGrid
-        v-else
+        v-else-if="filteredCustomPresetCards.length > 0"
         kind="custom"
         :presets="filteredCustomPresetCards"
         :selected-preset-id="currentThemePresetId"
@@ -210,82 +210,95 @@ watch(
 <style scoped src="./settings_shared.css"></style>
 
 <style scoped>
-.color-scheme-section {
-  max-width: 1180px;
-}
-
 .mode-card {
-  padding-bottom: 18px;
+  padding-bottom: 16px;
 }
 
 .mode-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 
 .mode-segment {
   display: inline-flex;
-  gap: 8px;
-  padding: 6px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-secondary) 76%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-color) 88%, transparent);
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-color);
 }
 
 .mode-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border: none;
+  gap: 6px;
+  height: 26px;
+  border: 0;
   background: transparent;
   color: var(--text-secondary);
-  padding: 10px 14px;
-  border-radius: 999px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
+}
+
+.mode-pill:hover:not(.active) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .mode-pill.active {
-  background: var(--bg-primary);
+  background: var(--bg-active);
   color: var(--text-primary);
-  box-shadow: var(--surface-shadow-md);
 }
 
 .mode-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 180px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-subtle);
 }
 
 .mode-meta-label {
   color: var(--text-muted);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 11px;
 }
 
 .mode-meta-value {
   color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .search-shell {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--border-color);
-  background: color-mix(in srgb, var(--bg-secondary) 82%, transparent);
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 0.5px solid var(--border-strong);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.search-shell:focus-within {
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
   color: var(--text-secondary);
 }
 
@@ -294,34 +307,38 @@ watch(
   border: none;
   background: transparent;
   color: var(--text-primary);
-  font-size: 1.05em;
+  font-size: 13px;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
 }
 
 .search-input:focus {
   outline: none;
 }
 
+.card-header-compact {
+  margin-bottom: 0;
+  align-items: center;
+}
+
 .custom-title-row {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
 .custom-empty-state {
-  border: 1px dashed color-mix(in srgb, var(--border-color) 78%, transparent);
-  border-radius: calc(var(--surface-radius) - 4px);
-  min-height: 140px;
+  padding: 14px 4px 4px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(circle at top left, rgba(var(--accent-rgb), 0.06), transparent 42%),
-    color-mix(in srgb, var(--bg-secondary) 92%, transparent);
+  justify-content: flex-start;
 }
 
 .custom-empty-message {
-  color: var(--text-secondary);
-  font-size: 1.05em;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 @media (max-width: 780px) {
@@ -331,11 +348,10 @@ watch(
 
   .mode-segment {
     width: 100%;
-    flex-wrap: wrap;
   }
 
   .mode-pill {
-    flex: 1 1 120px;
+    flex: 1 1 0;
     justify-content: center;
   }
 }

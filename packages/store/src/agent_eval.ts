@@ -1,4 +1,4 @@
-import { commitRows, patchRow, readRows, removeRow } from './collection';
+import { commitRows, patchRow, readRows, removeRow, withCollectionLock } from './collection';
 import type { AgentEvalLabel, AgentEvalLabelType } from '@iki/core/types/agent_run';
 import { normalizeWhitespace, toIsoNow } from '@iki/core/utils/text';
 import { createPrefixedId } from '@iki/core/utils/id';
@@ -33,17 +33,19 @@ export const createEvalLabel = (input: {
 }): AgentEvalLabel => {
   const now = toIsoNow();
   const id = createPrefixedId('eval_');
-  const rows = readRows<AgentEvalLabelRow>(COLLECTION);
-  rows.push({
-    id,
-    run_id: input.runId,
-    step_id: input.stepId ?? null,
-    label: input.label,
-    note: input.note ?? null,
-    created_at: now,
-    updated_at: now,
+  withCollectionLock(COLLECTION, () => {
+    const rows = readRows<AgentEvalLabelRow>(COLLECTION);
+    rows.push({
+      id,
+      run_id: input.runId,
+      step_id: input.stepId ?? null,
+      label: input.label,
+      note: input.note ?? null,
+      created_at: now,
+      updated_at: now,
+    });
+    commitRows(COLLECTION, rows);
   });
-  commitRows(COLLECTION, rows);
   return {
     id,
     runId: input.runId,

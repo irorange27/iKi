@@ -22,6 +22,8 @@ export const resolveProviderSelection = (params: {
   currentModel: string;
   preferredModel?: string | null;
   preferredProviderId?: string | null;
+  preferredProviderType?: string | null;
+  catalogModelsByProviderId?: Record<string, ProviderModelDescriptor[]>;
 }): {
   availableProviders: Provider[];
   selectedProvider: Provider | null;
@@ -40,36 +42,50 @@ export const resolveProviderSelection = (params: {
     typeof params.preferredModel === 'string' ? params.preferredModel.trim() : '';
   const preferredProviderId =
     typeof params.preferredProviderId === 'string' ? params.preferredProviderId.trim() : '';
+  const preferredProviderType =
+    typeof params.preferredProviderType === 'string' ? params.preferredProviderType.trim() : '';
   const currentModel = params.currentModel.trim();
   const previousProviderId = params.currentProvider?.id;
   const previousProvider =
     availableProviders.find(provider => provider.id === previousProviderId) || null;
   const preferredProvider =
-    preferredProviderId.length > 0
+    (preferredProviderId.length > 0
       ? availableProviders.find(provider => provider.id === preferredProviderId) || null
-      : null;
-  const previousProviderModels = previousProvider ? previousProvider.models : [];
+      : null) ||
+    (preferredProviderType.length > 0
+      ? availableProviders.find(provider => provider.type === preferredProviderType) || null
+      : null);
+
+  const getModelsForProvider = (provider: Provider | null): string[] => {
+    if (!provider) return [];
+    if (provider.models.length > 0) return provider.models;
+    const fetched = params.catalogModelsByProviderId?.[provider.id];
+    if (!Array.isArray(fetched) || fetched.length === 0) return [];
+    return fetched.map(item => item.id).filter(id => typeof id === 'string' && id.trim().length > 0);
+  };
+
+  const previousProviderModels = getModelsForProvider(previousProvider);
   const findProviderForModel = (model: string): Provider | null => {
     if (!model) return null;
     return (
-      availableProviders.find(provider => provider.models.includes(model)) || null
+      availableProviders.find(provider => getModelsForProvider(provider).includes(model)) || null
     );
   };
   const selectedProvider =
-    (preferredProvider && preferredProvider.models.length > 0
-      ? preferredProvider
-      : null) ||
+    preferredProvider ||
     (preferredModel && previousProviderModels.includes(preferredModel) ? previousProvider : null) ||
     findProviderForModel(preferredModel) ||
     (previousProvider && previousProviderModels.length > 0 ? previousProvider : null) ||
-    availableProviders.find(provider => provider.models.length > 0) ||
+    availableProviders.find(provider => getModelsForProvider(provider).length > 0) ||
     previousProvider ||
     availableProviders[0] ||
     null;
-  const availableModels = selectedProvider ? selectedProvider.models : [];
+  const availableModels = getModelsForProvider(selectedProvider);
   const selectedModel =
-    (preferredModel && availableModels.includes(preferredModel) ? preferredModel : '') ||
-    (currentModel && availableModels.includes(currentModel) ? currentModel : '') ||
+    preferredModel ||
+    (currentModel && (availableModels.length === 0 || availableModels.includes(currentModel))
+      ? currentModel
+      : '') ||
     availableModels[0] ||
     '';
 
@@ -87,6 +103,7 @@ export const useChatProviderSelection = (deps: {
   const selectedModel = ref('');
   const availableProviders = ref<Provider[]>([]);
   const preferredProviderId = ref<string | null>(null);
+  const preferredProviderType = ref<string | null>(null);
   const providerModelCatalog = ref<Record<string, ProviderModelDescriptor[]>>({});
   const providerModelLoads = new Map<string, Promise<void>>();
 
@@ -143,10 +160,19 @@ export const useChatProviderSelection = (deps: {
     const loadPromise = (async () => {
       try {
         const descriptors = await deps.electronAPI.chat.getModels(provider.type, provider.id);
+        const normalizedDescriptors = Array.isArray(descriptors) ? descriptors : [];
         providerModelCatalog.value = {
           ...providerModelCatalog.value,
-          [provider.id]: Array.isArray(descriptors) ? descriptors : [],
+          [provider.id]: normalizedDescriptors,
         };
+        if (
+          selectedProvider.value?.id === provider.id &&
+          !selectedModel.value.trim() &&
+          normalizedDescriptors.length > 0 &&
+          typeof normalizedDescriptors[0]?.id === 'string'
+        ) {
+          selectedModel.value = normalizedDescriptors[0].id;
+        }
       } catch (error) {
         providerSelectionLogger.event({
           level: 'warn',
@@ -169,7 +195,8 @@ export const useChatProviderSelection = (deps: {
 
   const applyResolvedSelection = (
     preferredModel?: string | null,
-    nextPreferredProviderId?: string | null
+    nextPreferredProviderId?: string | null,
+    nextPreferredProviderType?: string | null
   ) => {
     const resolved = resolveProviderSelection({
       providers: availableProviders.value,
@@ -177,6 +204,8 @@ export const useChatProviderSelection = (deps: {
       currentModel: selectedModel.value,
       preferredModel,
       preferredProviderId: nextPreferredProviderId ?? preferredProviderId.value,
+      preferredProviderType: nextPreferredProviderType ?? preferredProviderType.value,
+      catalogModelsByProviderId: providerModelCatalog.value,
     });
 
     availableProviders.value = resolved.availableProviders;
@@ -206,7 +235,8 @@ export const useChatProviderSelection = (deps: {
 
   const loadAvailableProviders = async (
     preferredModel?: string | null,
-    nextPreferredProviderId?: string | null
+    nextPreferredProviderId?: string | null,
+    nextPreferredProviderType?: string | null
   ) => {
     try {
       const providers = await deps.electronAPI.providers.list();
@@ -216,7 +246,10 @@ export const useChatProviderSelection = (deps: {
       if (nextPreferredProviderId !== undefined) {
         preferredProviderId.value = nextPreferredProviderId;
       }
-      applyResolvedSelection(preferredModel, preferredProviderId.value);
+      if (nextPreferredProviderType !== undefined) {
+        preferredProviderType.value = nextPreferredProviderType;
+      }
+      applyResolvedSelection(preferredModel, preferredProviderId.value, preferredProviderType.value);
       void loadProviderModels(selectedProvider.value);
     } catch (error) {
       providerSelectionLogger.event({
@@ -229,25 +262,32 @@ export const useChatProviderSelection = (deps: {
       selectedProvider.value = null;
       selectedModel.value = '';
       preferredProviderId.value = null;
+      preferredProviderType.value = null;
       providerModelCatalog.value = {};
     }
   };
 
   const syncPreferredModel = (
     preferredModel?: string | null,
-    nextPreferredProviderId?: string | null
+    nextPreferredProviderId?: string | null,
+    nextPreferredProviderType?: string | null
   ) => {
     if (availableProviders.value.length === 0) return;
     if (nextPreferredProviderId !== undefined) {
       preferredProviderId.value = nextPreferredProviderId;
     }
-    applyResolvedSelection(preferredModel, preferredProviderId.value);
+    if (nextPreferredProviderType !== undefined) {
+      preferredProviderType.value = nextPreferredProviderType;
+    }
+    applyResolvedSelection(preferredModel, preferredProviderId.value, preferredProviderType.value);
+    void loadProviderModels(selectedProvider.value);
   };
 
   const selectProviderModel = (payload: { provider: Provider; model: string }) => {
     selectedProvider.value = payload.provider;
     selectedModel.value = payload.model;
     preferredProviderId.value = payload.provider.id;
+    preferredProviderType.value = payload.provider.type;
     void loadProviderModels(payload.provider);
   };
 

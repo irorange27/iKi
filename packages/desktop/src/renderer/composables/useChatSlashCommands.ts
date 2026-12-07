@@ -27,6 +27,7 @@ type ComposerTextControl = HTMLInputElement | HTMLTextAreaElement;
 type BuiltInSlashCommandId =
   | 'new'
   | 'clear'
+  | 'compact'
   | 'incognito'
   | 'init'
   | 'help'
@@ -110,14 +111,16 @@ const toComposerInvocationPartData = (
 };
 
 export const useChatSlashCommands = (deps: {
-  electronAPI: Pick<ElectronApi, 'promptApps' | 'skills' | 'workspaces' | 'dev'>;
+  electronAPI: Pick<ElectronApi, 'chat' | 'promptApps' | 'skills' | 'workspaces' | 'dev'>;
   message: Ref<string>;
   inputRef: Ref<ComposerTextControl | null>;
   threadId: Ref<string | undefined>;
+  workspacePath?: Ref<string | undefined>;
   currentIncognito: Ref<boolean>;
   currentPersonality: Ref<string>;
   onRequestNewChat: () => void;
   onRequestClearThread: () => void;
+  onThreadCompacted?: (threadId: string) => Promise<void> | void;
   onRequestIncognitoChange: (nextValue: boolean) => void;
   onRequestPersonalityChange: (nextValue: string) => void;
   t: (key: string, params?: Record<string, unknown>) => string;
@@ -131,6 +134,7 @@ export const useChatSlashCommands = (deps: {
   const hasLoadedSkills = ref(false);
   const lastLoadedAt = ref(0);
   const lastLoadedSkillsAt = ref(0);
+  const lastLoadedSkillsWorkspacePath = ref<string | undefined>(undefined);
   let promptAppLoadPromise: Promise<void> | null = null;
   let skillsLoadPromise: Promise<void> | null = null;
 
@@ -158,6 +162,13 @@ export const useChatSlashCommands = (deps: {
       shortcut: 'clear',
       name: deps.t('chat.input.slash.clear.name'),
       description: deps.t('chat.input.slash.clear.description'),
+    },
+    {
+      id: 'builtin:compact',
+      kind: 'builtin',
+      shortcut: 'compact',
+      name: deps.t('chat.input.slash.compact.name'),
+      description: deps.t('chat.input.slash.compact.description'),
     },
     {
       id: 'builtin:incognito',
@@ -260,27 +271,32 @@ export const useChatSlashCommands = (deps: {
 
   const loadSkills = async (options?: { force?: boolean }) => {
     const listSkills = deps.electronAPI.skills?.list;
+    const workspacePath = deps.workspacePath?.value?.trim() || undefined;
     if (typeof listSkills !== 'function') {
       availableSkills.value = [];
       hasLoadedSkills.value = true;
       lastLoadedSkillsAt.value = Date.now();
+      lastLoadedSkillsWorkspacePath.value = workspacePath;
       return;
     }
 
+    const isSameWorkspace = lastLoadedSkillsWorkspacePath.value === workspacePath;
     const isFresh =
-      hasLoadedSkills.value && Date.now() - lastLoadedSkillsAt.value < SKILLS_REFRESH_TTL_MS;
+      hasLoadedSkills.value &&
+      isSameWorkspace &&
+      Date.now() - lastLoadedSkillsAt.value < SKILLS_REFRESH_TTL_MS;
     if (!options?.force && isFresh) {
       return;
     }
 
-    if (skillsLoadPromise) {
+    if (skillsLoadPromise && isSameWorkspace) {
       await skillsLoadPromise;
       return;
     }
 
     skillsLoadPromise = (async () => {
       try {
-        const skills = await listSkills();
+        const skills = await listSkills(workspacePath ? { workspacePath } : undefined);
         availableSkills.value = normalizeSkills(skills);
       } catch (error) {
         slashCommandsLogger.event({
@@ -293,6 +309,7 @@ export const useChatSlashCommands = (deps: {
       } finally {
         hasLoadedSkills.value = true;
         lastLoadedSkillsAt.value = Date.now();
+        lastLoadedSkillsWorkspacePath.value = workspacePath;
         skillsLoadPromise = null;
       }
     })();
@@ -360,6 +377,15 @@ export const useChatSlashCommands = (deps: {
       activeSuggestionIndex.value = 0;
     }
   });
+
+  watch(
+    () => deps.workspacePath?.value,
+    (nextPath, previousPath) => {
+      if (nextPath !== previousPath) {
+        void loadSkills({ force: true });
+      }
+    }
+  );
 
   onMounted(() => {
     void loadSkills();
@@ -454,6 +480,56 @@ export const useChatSlashCommands = (deps: {
         kind: 'skip',
         feedback: deps.t('chat.input.slash.clear.executed'),
       };
+    }
+
+    if (command.shortcut === 'compact') {
+      if (normalizedArgumentText.length > 0) {
+        return {
+          kind: 'skip',
+          feedback: deps.t('chat.input.slash.compact.invalidArgs'),
+        };
+      }
+      const threadId = deps.threadId.value;
+      if (!threadId) {
+        return {
+          kind: 'skip',
+          feedback: deps.t('chat.input.slash.compact.noThread'),
+        };
+      }
+      const compactThread = deps.electronAPI.chat?.threads?.compact;
+      if (typeof compactThread !== 'function') {
+        return {
+          kind: 'skip',
+          feedback: deps.t('chat.input.slash.compact.failed', { error: 'Unavailable' }),
+        };
+      }
+
+      deps.message.value = '';
+      try {
+        const result = await compactThread(threadId);
+        if (!result.compacted) {
+          const reason = 'reason' in result ? result.reason : '';
+          return {
+            kind: 'skip',
+            feedback: deps.t('chat.input.slash.compact.skipped', { reason }),
+          };
+        }
+        await deps.onThreadCompacted?.(threadId);
+        return {
+          kind: 'skip',
+          feedback: deps.t('chat.input.slash.compact.executed', {
+            omitted: result.omittedCount,
+            kept: result.keptCount,
+          }),
+        };
+      } catch (error) {
+        return {
+          kind: 'skip',
+          feedback: deps.t('chat.input.slash.compact.failed', {
+            error: error instanceof Error ? error.message : String(error),
+          }),
+        };
+      }
     }
 
     if (command.shortcut === 'incognito') {

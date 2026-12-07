@@ -207,7 +207,7 @@
               :class="{ 'chat-item-row--grouped': section.name !== null }"
             >
               <button
-                class="chat-item flex h-8 w-full items-center rounded-lg px-2.5 pr-16 text-left text-[13px] leading-5"
+                class="chat-item flex h-8 w-full items-center rounded-[10px] px-2.5 pr-20 text-left text-[13.5px] leading-5"
                 :class="{ 'chat-item-active': currentThreadId === chat.id }"
                 :title="chat.title"
                 @click="selectThread(chat.id)"
@@ -436,6 +436,7 @@ import { formatRelativeTime as formatRelativeTimeIso } from '../utils/formatters
 import {
   getElectronApiSlice,
   getElectronApiSliceMethod,
+  getOptionalElectronAPI,
 } from '../services/electron_api';
 
 type ChatThread = SidebarChatThread;
@@ -695,8 +696,27 @@ watch(
   }
 );
 
+let removeThreadsUpdatedListener: () => void = () => undefined;
+let removeWorkspacesUpdatedListener: () => void = () => undefined;
+
 onMounted(() => {
-  loadChatThreads();
+  void loadChatThreads();
+  const api = getOptionalElectronAPI();
+  if (typeof api?.onThreadsUpdated === 'function') {
+    removeThreadsUpdatedListener = api.onThreadsUpdated(() => {
+      void loadChatThreads();
+    });
+  }
+  if (typeof api?.onWorkspacesUpdated === 'function') {
+    removeWorkspacesUpdatedListener = api.onWorkspacesUpdated(() => {
+      void loadChatThreads();
+    });
+  }
+});
+
+onBeforeUnmount(() => {
+  removeThreadsUpdatedListener();
+  removeWorkspacesUpdatedListener();
 });
 
 const MIN_WIDTH = 210; // 最小宽度 (Tailwind w-64)

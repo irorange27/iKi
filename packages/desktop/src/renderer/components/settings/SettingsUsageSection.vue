@@ -226,9 +226,12 @@ const formatUsageDate = (value: string): string => {
 
 const getHeatmapCellStyle = (tokens: number): Record<string, string> => {
   const ratio = Math.max(0, Math.min(1, tokens / usageHeatmapMaxTokens.value));
-  const alpha = ratio <= 0 ? 0.08 : 0.18 + ratio * 0.72;
+  if (ratio <= 0) {
+    return { backgroundColor: 'var(--bg-primary)' };
+  }
+  const alpha = 0.22 + ratio * 0.72;
   return {
-    backgroundColor: `color-mix(in srgb, var(--accent-color) ${Math.round(alpha * 100)}%, var(--bg-primary))`,
+    backgroundColor: `rgba(var(--accent-rgb), ${alpha.toFixed(2)})`,
   };
 };
 
@@ -278,10 +281,6 @@ watch(usagePeriod, () => {
 <style scoped src="./settings_shared.css"></style>
 
 <style scoped>
-.usage-section {
-  max-width: 920px;
-}
-
 .usage-toolbar {
   display: flex;
   justify-content: space-between;
@@ -316,8 +315,8 @@ watch(usagePeriod, () => {
 }
 
 .usage-metric-card {
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
   background: var(--bg-primary);
   padding: 12px 14px;
 }
@@ -329,17 +328,18 @@ watch(usagePeriod, () => {
 
 .usage-metric-value {
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
   margin-top: 6px;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .usage-heatmap-months {
   display: grid;
   grid-template-columns: repeat(53, minmax(0, 1fr));
-  font-size: 0.75em;
-  color: var(--text-secondary);
+  font-size: 11px;
+  color: var(--text-muted);
   margin-bottom: 8px;
 }
 
@@ -353,6 +353,8 @@ watch(usagePeriod, () => {
   align-items: flex-start;
   overflow-x: auto;
   padding-bottom: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .usage-heatmap-column {
@@ -365,8 +367,8 @@ watch(usagePeriod, () => {
   width: 12px;
   height: 12px;
   border-radius: 3px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 70%, transparent);
-  background: color-mix(in srgb, var(--accent-color) 8%, var(--bg-primary));
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-primary);
 }
 
 .usage-heatmap-footer {
@@ -374,8 +376,9 @@ watch(usagePeriod, () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  color: var(--text-secondary);
-  font-size: 0.85em;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .usage-heatmap-legend {
@@ -387,9 +390,9 @@ watch(usagePeriod, () => {
   gap: 10px;
   align-items: flex-end;
   min-height: 170px;
-  padding: 12px 10px 8px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
+  padding: 14px 12px 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
   background: var(--bg-primary);
 }
 
@@ -406,19 +409,16 @@ watch(usagePeriod, () => {
 
 .usage-month-bar-fill {
   width: 100%;
-  max-width: 28px;
-  border-radius: 8px 8px 4px 4px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--accent-color) 85%, white),
-    color-mix(in srgb, var(--accent-color) 45%, var(--bg-primary))
-  );
-  border: 1px solid color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+  max-width: 26px;
+  border-radius: 6px 6px 2px 2px;
+  background: rgba(var(--accent-rgb), 0.78);
+  border: 0;
 }
 
 .usage-month-label {
-  color: var(--text-secondary);
-  font-size: 0.78em;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

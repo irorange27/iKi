@@ -73,6 +73,6 @@ export const relativeLuminance = (value: string): number => {
 
 export const readableTextColor = (
   background: string,
-  darkText = '#111827',
+  darkText = '#0f1115',
   lightText = '#ffffff'
-): string => (relativeLuminance(background) > 0.55 ? darkText : lightText);
+): string => (relativeLuminance(background) > 0.34 ? darkText : lightText);

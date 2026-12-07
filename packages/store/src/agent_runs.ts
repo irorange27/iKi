@@ -1,4 +1,4 @@
-import { commitRows, readRows } from './collection';
+import { commitRows, readRows, withCollectionLock } from './collection';
 import type {
   AgentRun,
   AgentRunError,
@@ -185,9 +185,11 @@ export const createAgentRun = (
 ): AgentRun => {
   const now = toIsoNow();
   const run: AgentRun = { ...input, createdAt: now, updatedAt: now };
-  const rows = readRows<AgentRunRow>(RUNS).filter(row => row.id !== input.id);
-  rows.push(runRowOf(run, now));
-  commitRows(RUNS, rows);
+  withCollectionLock(RUNS, () => {
+    const rows = readRows<AgentRunRow>(RUNS).filter(row => row.id !== input.id);
+    rows.push(runRowOf(run, now));
+    commitRows(RUNS, rows);
+  });
   return run;
 };
 
@@ -276,16 +278,17 @@ const patchRunRow = (
 export const updateAgentRun = (
   id: string,
   updates: Partial<Omit<AgentRun, 'id' | 'createdAt' | 'updatedAt'>>
-): AgentRun | null => {
-  const rows = readRows<AgentRunRow>(RUNS);
-  const index = rows.findIndex(entry => entry.id === id);
-  if (index < 0) return null;
-  if (Object.keys(updates).length === 0) return mapAgentRunRow(rows[index] as AgentRunRow);
-  const next = patchRunRow(rows[index] as AgentRunRow, updates);
-  rows[index] = next;
-  commitRows(RUNS, rows);
-  return mapAgentRunRow(next);
-};
+): AgentRun | null =>
+  withCollectionLock(RUNS, () => {
+    const rows = readRows<AgentRunRow>(RUNS);
+    const index = rows.findIndex(entry => entry.id === id);
+    if (index < 0) return null;
+    if (Object.keys(updates).length === 0) return mapAgentRunRow(rows[index] as AgentRunRow);
+    const next = patchRunRow(rows[index] as AgentRunRow, updates);
+    rows[index] = next;
+    commitRows(RUNS, rows);
+    return mapAgentRunRow(next);
+  });
 
 const stepRowOf = (step: AgentRunStep): AgentRunStepRow => ({
   id: step.id,
@@ -301,22 +304,30 @@ const stepRowOf = (step: AgentRunStep): AgentRunStepRow => ({
 });
 
 export const appendAgentRunStep = (step: AgentRunStep): AgentRunStep => {
-  const rows = readRows<AgentRunStepRow>(STEPS).filter(entry => entry.id !== step.id);
-  rows.push(stepRowOf(step));
-  commitRows(STEPS, rows);
+  withCollectionLock(STEPS, () => {
+    const rows = readRows<AgentRunStepRow>(STEPS).filter(entry => entry.id !== step.id);
+    rows.push(stepRowOf(step));
+    commitRows(STEPS, rows);
+  });
   return step;
 };
 
 export const claimQueuedAgentRun = (runId: string): AgentRun | null => {
   const normalized = normalizeWhitespace(runId);
   if (!normalized) return null;
-  const rows = readRows<AgentRunRow>(RUNS);
-  const index = rows.findIndex(entry => entry.id === normalized && entry.status === 'queued');
-  if (index < 0) return null;
-  const next: AgentRunRow = { ...(rows[index] as AgentRunRow), status: 'running', updated_at: toIsoNow() };
-  rows[index] = next;
-  commitRows(RUNS, rows);
-  return mapAgentRunRow(next);
+  return withCollectionLock(RUNS, () => {
+    const rows = readRows<AgentRunRow>(RUNS);
+    const index = rows.findIndex(entry => entry.id === normalized && entry.status === 'queued');
+    if (index < 0) return null;
+    const next: AgentRunRow = {
+      ...(rows[index] as AgentRunRow),
+      status: 'running',
+      updated_at: toIsoNow(),
+    };
+    rows[index] = next;
+    commitRows(RUNS, rows);
+    return mapAgentRunRow(next);
+  });
 };
 
 export const appendAgentRunStepAndUpdateRun = (
@@ -335,17 +346,18 @@ export const updateAgentRunIfStatus = (
   runId: string,
   updates: Partial<Omit<AgentRun, 'id' | 'createdAt' | 'updatedAt'>>,
   expectedStatuses: readonly AgentRunStatus[]
-): AgentRun | null => {
-  const rows = readRows<AgentRunRow>(RUNS);
-  const index = rows.findIndex(
-    entry => entry.id === runId && expectedStatuses.includes(entry.status)
-  );
-  if (index < 0) return null;
-  const next = patchRunRow(rows[index] as AgentRunRow, updates);
-  rows[index] = next;
-  commitRows(RUNS, rows);
-  return mapAgentRunRow(next);
-};
+): AgentRun | null =>
+  withCollectionLock(RUNS, () => {
+    const rows = readRows<AgentRunRow>(RUNS);
+    const index = rows.findIndex(
+      entry => entry.id === runId && expectedStatuses.includes(entry.status)
+    );
+    if (index < 0) return null;
+    const next = patchRunRow(rows[index] as AgentRunRow, updates);
+    rows[index] = next;
+    commitRows(RUNS, rows);
+    return mapAgentRunRow(next);
+  });
 
 export const listAgentRunSteps = (runId: string): AgentRunStep[] =>
   readRows<AgentRunStepRow>(STEPS)
@@ -368,13 +380,19 @@ export const getAgentRunTrace = (runId: string): AgentRunTrace | null => {
 export const cleanupOldAgentRuns = (maxAgeDays: number): { deletedRuns: number } => {
   const cutoffDate = new Date(Date.now() - maxAgeDays * 24 * 60 * 60 * 1000).toISOString();
   const terminalStatuses = new Set<AgentRun['status']>(['completed', 'failed', 'cancelled']);
-  const runs = readRows<AgentRunRow>(RUNS);
-  const expired = runs.filter(
-    row => terminalStatuses.has(row.status) && String(row.updated_at) < cutoffDate
-  );
-  if (expired.length === 0) return { deletedRuns: 0 };
-  const expiredIds = new Set(expired.map(row => row.id));
-  commitRows(RUNS, runs.filter(row => !expiredIds.has(row.id)));
-  commitRows(STEPS, readRows<AgentRunStepRow>(STEPS).filter(row => !expiredIds.has(row.run_id)));
-  return { deletedRuns: expired.length };
+  const expiredIds = withCollectionLock(RUNS, () => {
+    const runs = readRows<AgentRunRow>(RUNS);
+    const expired = runs.filter(
+      row => terminalStatuses.has(row.status) && String(row.updated_at) < cutoffDate
+    );
+    if (expired.length === 0) return new Set<string>();
+    const ids = new Set(expired.map(row => row.id));
+    commitRows(RUNS, runs.filter(row => !ids.has(row.id)));
+    return ids;
+  });
+  if (expiredIds.size === 0) return { deletedRuns: 0 };
+  withCollectionLock(STEPS, () => {
+    commitRows(STEPS, readRows<AgentRunStepRow>(STEPS).filter(row => !expiredIds.has(row.run_id)));
+  });
+  return { deletedRuns: expiredIds.size };
 };

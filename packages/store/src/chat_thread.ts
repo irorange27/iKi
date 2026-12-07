@@ -1,4 +1,4 @@
-import { commitRows, patchRow, readRows, removeRow } from './collection';
+import { commitRows, patchRow, readRows, removeRow, withCollectionLock } from './collection';
 import { ChatThread } from '@iki/core/types/chat';
 
 // Rows are read from disk defensively: legacy files still hold 0/1 counters,
@@ -46,9 +46,11 @@ export const addChatThread = (
   );
   const row: ChatThread = { ...base, ...provided, id: thread.id, title: thread.title };
 
-  const rows = readRows<ChatThread>('chat_threads').filter(entry => entry.id !== thread.id);
-  rows.push(row);
-  commitRows('chat_threads', rows);
+  withCollectionLock('chat_threads', () => {
+    const rows = readRows<ChatThread>('chat_threads').filter(entry => entry.id !== thread.id);
+    rows.push(row);
+    commitRows('chat_threads', rows);
+  });
 };
 
 /** Apply a partial update. `null` when nothing was given or the thread is gone. */

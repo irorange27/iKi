@@ -46,11 +46,11 @@ const toggle = () => {
   justify-content: space-between;
   gap: 16px;
   padding: 11px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  border-bottom: 0.5px solid var(--border-subtle);
 }
 
 .settings-switch-row--disabled {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .settings-switch-row-copy {
@@ -84,43 +84,44 @@ const toggle = () => {
   flex: none;
   width: 36px;
   height: 20px;
-  border: 1px solid var(--border-color);
+  padding: 0;
+  border: 0;
   border-radius: 999px;
-  background: var(--bg-tertiary);
+  background: var(--border-strong);
   cursor: pointer;
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .settings-switch-thumb {
   position: absolute;
-  top: 1px;
-  left: 1px;
+  top: 2px;
+  left: 2px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: var(--switch-thumb-bg);
-  box-shadow: var(--switch-thumb-shadow);
-  transition: transform 0.15s ease;
+  box-shadow: none;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .settings-switch--on {
   background: var(--accent-color);
-  border-color: var(--accent-color);
 }
 
 .settings-switch--on .settings-switch-thumb {
   transform: translateX(16px);
+  background: var(--accent-contrast);
 }
 
 .settings-switch:disabled {
   cursor: default;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 
 .settings-switch:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent-color) 45%, transparent);
+  outline: 2px solid rgba(var(--accent-rgb), 0.45);
   outline-offset: 2px;
 }
 </style>

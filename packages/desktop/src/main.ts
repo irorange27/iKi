@@ -8,12 +8,11 @@ import {
   setBaseLogContext,
   setConsoleLoggingEnabled,
 } from '@iki/core/logger';
-import { registerStandardTools } from '@iki/harness/tools';
-import { getMcpManager } from '@iki/harness/mcp';
 import { setHostFetch, setPlatformInfo } from '@iki/core/platform';
 import { electronFetchWithTimeout } from './main/services/network/electron_fetch';
 import { registerMainIpc } from './main/ipc';
 import {
+  bootstrapDesktopHost,
   startBackgroundRuntime,
   stopBackgroundRuntime,
 } from './main/services/runtime/background_runtime';
@@ -86,8 +85,7 @@ nativeTheme.on('updated', () => {
   updatePlatformTheme();
 });
 
-registerStandardTools();
-void getMcpManager().initialize();
+void bootstrapDesktopHost();
 registerMainIpc();
 
 if (process.platform === 'win32' && process.argv.some(arg => arg.startsWith('--squirrel-'))) {

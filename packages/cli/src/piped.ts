@@ -13,6 +13,7 @@ import {
   type TurnTokenUsage,
   type UsageTotals,
 } from './commands';
+import { extractUiText, startCliExternalSync } from './live_sync';
 import { formatSwarmBoardEntryLine } from './swarm_commands';
 import { cliTheme } from './theme';
 import { formatToolCallPipedSummary } from './tool_render';
@@ -24,8 +25,38 @@ export const runPipedInteractiveCli = async (
 ): Promise<void> => {
   const totals: UsageTotals = { turns: 0, uncachedInputTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
   const slashNames = buildSlashCommands(state).map(c => `/${c.name}`);
+  let activeTurn = false;
+
+  const formatSyncedMessageLine = (msg: { role: string; parts?: unknown }): string | null => {
+    const text = extractUiText(msg.parts);
+    const label = msg.role === 'user' ? 'you' : msg.role === 'assistant' ? 'iki' : msg.role;
+    if (text) return `[sync] ${label}: ${text}`;
+    if (Array.isArray(msg.parts) && msg.parts.length > 0) {
+      return `[sync] ${label}: [${msg.parts.length} part(s)]`;
+    }
+    return null;
+  };
+
+  const externalSync = startCliExternalSync({
+    state,
+    isBusy: () => activeTurn,
+    onAppendMessages: messages => {
+      for (const msg of messages) {
+        const line = formatSyncedMessageLine(msg);
+        if (line) output.write(`\n${line}\n`);
+      }
+    },
+    onFullReload: messages => {
+      output.write(`\n[sync] reloaded thread ${state.threadId} (${messages.length} message(s))\n`);
+      const tail = messages[messages.length - 1];
+      const line = tail ? formatSyncedMessageLine(tail) : null;
+      if (line) output.write(`${line}\n`);
+    },
+    onMetadataChanged: () => undefined,
+  });
 
   const runTurn = async (prompt: string) => {
+    activeTurn = true;
     const startedAt = Date.now();
     let inReasoning = false;
     let printedText = false;
@@ -69,23 +100,28 @@ export const runPipedInteractiveCli = async (
       },
     };
 
-    const result = await state.chatService.stream(target, buildTurnStreamRequest(state, prompt));
-    closeReasoning();
-    if (!printedText && 'text' in result && typeof result.text === 'string' && result.text.trim()) {
-      output.write(`\n${result.text}`);
-    }
-    if (!result.success && 'error' in result && result.error) {
-      output.write(`\n${cliTheme.error(`[error] ${result.error}`)}`);
-    }
-    output.write('\n');
+    try {
+      const result = await state.chatService.stream(target, buildTurnStreamRequest(state, prompt));
+      closeReasoning();
+      if (!printedText && 'text' in result && typeof result.text === 'string' && result.text.trim()) {
+        output.write(`\n${result.text}`);
+      }
+      if (!result.success && 'error' in result && result.error) {
+        output.write(`\n${cliTheme.error(`[error] ${result.error}`)}`);
+      }
+      output.write('\n');
 
-    totals.turns += 1;
-    if (turnUsage) {
-      accumulateUsageTotals(totals, turnUsage);
-      const sec = ((Date.now() - startedAt) / 1000).toFixed(1);
-      output.write(cliTheme.dim(`  ${formatTurnUsageBadge(turnUsage, sec)}`) + '\n');
+      totals.turns += 1;
+      if (turnUsage) {
+        accumulateUsageTotals(totals, turnUsage);
+        const sec = ((Date.now() - startedAt) / 1000).toFixed(1);
+        output.write(cliTheme.dim(`  ${formatTurnUsageBadge(turnUsage, sec)}`) + '\n');
+      }
+      output.write('\n');
+    } finally {
+      externalSync.snapshot();
+      activeTurn = false;
     }
-    output.write('\n');
   };
 
   const rl = readline.createInterface({
@@ -156,6 +192,7 @@ export const runPipedInteractiveCli = async (
     while (pendingLines.length === 0) {
       if (eof) {
         await drainActiveSwarmOnEof();
+        externalSync.dispose();
         stopPipedSwarmSub?.();
         return rl.close();
       }
@@ -171,7 +208,11 @@ export const runPipedInteractiveCli = async (
       await runTurn(trimmed);
       continue;
     }
+    const previousThreadId = state.threadId;
     const outcome = await executeSlashCommand(trimmed, state, totals);
+    if (state.threadId !== previousThreadId) {
+      externalSync.snapshot();
+    }
     if (outcome.kind === 'exit') {
       explicitExit = true;
       break;
@@ -190,6 +231,7 @@ export const runPipedInteractiveCli = async (
   if (!explicitExit) {
     await drainActiveSwarmOnEof();
   }
+  externalSync.dispose();
   stopPipedSwarmSub?.();
   rl.close();
 };

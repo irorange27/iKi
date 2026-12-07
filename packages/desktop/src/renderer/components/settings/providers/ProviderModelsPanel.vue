@@ -314,30 +314,34 @@ const submitManualModel = () => {
 <style scoped src="../settings_shared.css"></style>
 
 <style scoped>
-/* Nested one level inside the details card, so it reads as an inset group
-   rather than a second card: hairline border, same 16px radius. */
+/* Nested one level inside the details card: crisp inset surface on canvas fill. */
 .provider-models-panel {
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
+  border: 0.5px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
   overflow: hidden;
 }
 
 .provider-models-panel-open {
-  box-shadow: var(--surface-inset-highlight);
+  box-shadow: none;
 }
 
 .provider-models-toggle {
   width: 100%;
-  border: none;
+  border: 0;
   background: transparent;
   color: inherit;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 10px 12px;
+  padding: 11px 14px;
   cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.provider-models-toggle:hover {
+  background: var(--bg-hover);
 }
 
 .provider-models-toggle-main,
@@ -360,21 +364,22 @@ const submitManualModel = () => {
 }
 
 .provider-models-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .provider-models-subtitle {
-  font-size: 11px;
-  line-height: 15px;
+  font-size: 11.5px;
+  line-height: 16px;
   color: var(--text-muted);
   max-width: 460px;
 }
 
 .provider-models-summary {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .models-toggle-open {
@@ -382,7 +387,7 @@ const submitManualModel = () => {
 }
 
 .provider-models-body {
-  padding: 0 12px 12px;
+  padding: 0 14px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -395,8 +400,9 @@ const submitManualModel = () => {
 
 .fetch-models-btn,
 .manual-add-btn {
-  min-height: 34px;
-  border-radius: var(--control-radius);
+  height: 32px;
+  min-height: 32px;
+  border-radius: 10px;
 }
 
 .provider-models-manual {
@@ -408,20 +414,22 @@ const submitManualModel = () => {
 .provider-models-inline-input,
 .provider-models-search-input {
   width: 100%;
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-strong);
+  background: var(--bg-surface);
   color: var(--text-primary);
   font-size: 13px;
+  box-sizing: border-box;
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease,
-    box-shadow 0.2s ease;
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .provider-models-inline-input {
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: var(--control-radius);
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 10px;
 }
 
 .provider-models-inline-input::placeholder,
@@ -433,6 +441,7 @@ const submitManualModel = () => {
 .provider-models-search-input:focus {
   outline: none;
   border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .provider-models-search {
@@ -450,42 +459,41 @@ const submitManualModel = () => {
 }
 
 .provider-models-search-input {
-  min-height: 34px;
-  border-radius: var(--control-radius);
-  padding: 6px 10px 6px 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  padding: 0 10px 0 32px;
 }
 
 .provider-models-list-summary {
-  font-size: 11px;
+  font-size: 11.5px;
   color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-/* Same inset treatment as the panel itself, so the list does not read as a
-   third nested card. */
 .provider-models-list-shell {
-  border: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
+  border: 0.5px solid var(--border-subtle);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
+  background: var(--bg-surface);
   overflow: hidden;
 }
 
 .provider-models-list {
   max-height: 360px;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-/* Rows use the selector's 34px quiet-row scale. */
 .provider-model-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 45%, transparent);
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-bottom: 0.5px solid var(--border-subtle);
+  transition: background-color 0.14s ease;
 }
 
 .provider-model-row:last-child {
@@ -496,7 +504,6 @@ const submitManualModel = () => {
   background: var(--bg-hover);
 }
 
-/* Enabled rows get the shared wash instead of an accent tint. */
 .provider-model-row-enabled {
   background: var(--bg-active);
 }
@@ -530,7 +537,7 @@ const submitManualModel = () => {
 .provider-model-row-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -540,14 +547,14 @@ const submitManualModel = () => {
   justify-content: center;
   width: 28px;
   height: 28px;
-  border-radius: var(--control-radius-sm);
-  border: none;
+  border-radius: 8px;
+  border: 0;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .model-options-btn:hover {
@@ -578,42 +585,40 @@ const submitManualModel = () => {
 }
 
 .model-toggle-track {
-  width: 40px;
-  height: 22px;
+  width: 36px;
+  height: 20px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--border-color) 70%, var(--bg-secondary));
-  border: 1px solid var(--border-color);
+  background: var(--border-strong);
+  border: 0;
   padding: 2px;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  transition:
-    background-color 0.2s ease,
-    border-color 0.2s ease;
+  transition: background-color 0.15s ease;
 }
 
 .model-toggle-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--bg-primary);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background: var(--switch-thumb-bg);
+  box-shadow: none;
   transition:
-    transform 0.2s ease,
-    background-color 0.2s ease;
+    transform 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .model-toggle input:checked + .model-toggle-track {
-  background: color-mix(in srgb, var(--accent-color) 80%, var(--bg-secondary));
-  border-color: color-mix(in srgb, var(--accent-color) 88%, transparent);
+  background: var(--accent-color);
 }
 
 .model-toggle input:checked + .model-toggle-track .model-toggle-thumb {
-  transform: translateX(18px);
+  transform: translateX(16px);
   background: var(--accent-contrast);
 }
 
 .provider-models-empty {
-  padding: 14px 10px;
+  padding: 14px 12px;
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.5;

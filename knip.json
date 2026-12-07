@@ -54,6 +54,14 @@
         "src/**/*.ts!"
       ]
     },
+    "packages/web": {
+      "entry": [
+        "src/index.ts!"
+      ],
+      "project": [
+        "src/**/*.ts!"
+      ]
+    },
     "packages/theme": {
       "project": [
         "src/**/*.ts"
@@ -78,6 +86,7 @@
     "site/dist/**",
     "site/.vitepress/cache/**",
     "packages/cli/dist/**",
+    "packages/web/dist/**",
     "packages/desktop/.vite/**",
     "packages/desktop/out/**",
     "packages/desktop/dist/**"

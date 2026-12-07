@@ -14,9 +14,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { atomicWriteFileSync, withFileLockSync } from './file_lock';
+
 let root = '';
 let defaultRootResolver: (() => string) | null = null;
-let atomicWriteSeq = 0;
 
 export const setStoreRoot = (dir: string): void => {
   root = dir;
@@ -58,22 +59,18 @@ export const readRows = <T>(name: string): T[] => {
   }
 };
 
+/**
+ * Run a synchronous read-modify-write critical section while holding an
+ * exclusive cross-process lockfile (`<collection>.json.lock`).
+ */
+export const withCollectionLock = <T>(name: string, fn: () => T): T =>
+  withFileLockSync(fileOf(name), fn);
+
 export const commitRows = <T>(name: string, rows: readonly T[]): void => {
   const file = fileOf(name);
-  const dir = path.dirname(file);
-  fs.mkdirSync(dir, { recursive: true });
-  const tmpFile = path.join(dir, `.${name}.${process.pid}.${++atomicWriteSeq}.tmp`);
-  try {
-    fs.writeFileSync(tmpFile, JSON.stringify(rows.slice()), 'utf8');
-    fs.renameSync(tmpFile, file);
-  } catch (error) {
-    try {
-      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
-    } catch {
-      // Ignore cleanup failure; surface the original write error.
-    }
-    throw error;
-  }
+  withFileLockSync(file, () => {
+    atomicWriteFileSync(file, JSON.stringify(rows.slice()));
+  });
 };
 
 /** Replace one record by a key, or append it. Returns the new collection. */
@@ -82,14 +79,15 @@ export const upsertRow = <T>(
   key: keyof T,
   value: T[keyof T],
   row: T
-): T[] => {
-  const rows = readRows<T>(name);
-  const index = rows.findIndex(existing => existing[key] === value);
-  if (index >= 0) rows[index] = row;
-  else rows.push(row);
-  commitRows(name, rows);
-  return rows;
-};
+): T[] =>
+  withCollectionLock(name, () => {
+    const rows = readRows<T>(name);
+    const index = rows.findIndex(existing => existing[key] === value);
+    if (index >= 0) rows[index] = row;
+    else rows.push(row);
+    commitRows(name, rows);
+    return rows;
+  });
 
 /**
  * Merge a partial patch into one row by key. Returns whether a row matched.
@@ -101,30 +99,32 @@ export const patchRow = <T extends object>(
   keyField: string,
   keyValue: unknown,
   patch: Record<string, unknown>
-): boolean => {
-  const rows = readRows<T>(name);
-  const index = rows.findIndex(row => (row as Record<string, unknown>)[keyField] === keyValue);
-  if (index < 0) return false;
-  const next: Record<string, unknown> = {
-    ...(rows[index] as Record<string, unknown>),
-    ...patch,
-    [keyField]: keyValue,
-    updated_at: new Date().toISOString(),
-  };
-  rows[index] = next as T;
-  commitRows(name, rows);
-  return true;
-};
+): boolean =>
+  withCollectionLock(name, () => {
+    const rows = readRows<T>(name);
+    const index = rows.findIndex(row => (row as Record<string, unknown>)[keyField] === keyValue);
+    if (index < 0) return false;
+    const next: Record<string, unknown> = {
+      ...(rows[index] as Record<string, unknown>),
+      ...patch,
+      [keyField]: keyValue,
+      updated_at: new Date().toISOString(),
+    };
+    rows[index] = next as T;
+    commitRows(name, rows);
+    return true;
+  });
 
 /** Delete rows matching a key. Returns the number removed. */
 export const removeRow = <T extends object>(
   name: string,
   keyField: string,
   keyValue: unknown
-): number => {
-  const rows = readRows<T>(name);
-  const kept = rows.filter(row => (row as Record<string, unknown>)[keyField] !== keyValue);
-  if (kept.length === rows.length) return 0;
-  commitRows(name, kept);
-  return rows.length - kept.length;
-};
+): number =>
+  withCollectionLock(name, () => {
+    const rows = readRows<T>(name);
+    const kept = rows.filter(row => (row as Record<string, unknown>)[keyField] !== keyValue);
+    if (kept.length === rows.length) return 0;
+    commitRows(name, kept);
+    return rows.length - kept.length;
+  });

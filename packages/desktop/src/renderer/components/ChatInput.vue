@@ -306,6 +306,7 @@ import {
 } from '../composables/useChatSlashCommands';
 import { useSpeechInput } from '../composables/useSpeechInput';
 import { useRunStatus } from '../composables/useRunStatus';
+import { useWorkspaces } from '../composables/useWorkspaces';
 import { useThreadSessionStore } from '../store/thread_session';
 import { useConfigStore } from '../store/config';
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger , HoverCardContent, HoverCardPortal, HoverCardRoot, HoverCardTrigger } from 'reka-ui';
@@ -379,6 +380,9 @@ const {
 } = storeToRefs(threadSession);
 
 const isWorkThread = computed(() => resolveThreadWorkMode(currentThread.value) === 'work');
+const currentProviderType = computed(() => currentThread.value?.provider_type?.trim() || null);
+const { selectedWorkspace } = useWorkspaces();
+const activeWorkspacePath = computed(() => selectedWorkspace.value?.path);
 const emit = defineEmits<{
   'new-chat-requested': [];
   'clear-thread-requested': [];
@@ -474,10 +478,12 @@ const {
   message,
   inputRef,
   threadId: computed(() => props.threadId),
+  workspacePath: activeWorkspacePath,
   currentIncognito: isIncognito,
   currentPersonality,
   onRequestNewChat: () => emit('new-chat-requested'),
   onRequestClearThread: () => emit('clear-thread-requested'),
+  onThreadCompacted: threadId => threadSession.reloadThread(threadId),
   onRequestIncognitoChange: (nextValue: boolean) => void threadSession.setIncognito(nextValue),
   onRequestPersonalityChange: (nextValue: string) => void threadSession.setPersonality(nextValue),
   t,
@@ -645,6 +651,7 @@ useChatComposerLifecycle({
   electronAPI,
   activeModel: threadModel,
   activeProviderId: currentProviderId,
+  activeProviderType: currentProviderType,
   loadAvailableProviders,
   syncPreferredModel,
   loadSpeechStatus,

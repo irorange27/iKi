@@ -40,6 +40,8 @@ export const getUserDataPath = (): string => {
   if (platformInfo.userDataPath && platformInfo.userDataPath.trim()) {
     return platformInfo.userDataPath.trim();
   }
+  const envDataDir = process.env.IKI_DATA_DIR;
+  if (typeof envDataDir === 'string' && envDataDir.trim()) return envDataDir.trim();
   const envHome = process.env.IKI_HOME;
   if (typeof envHome === 'string' && envHome.trim()) return envHome.trim();
   const envPath = process.env.IKI_USER_DATA_PATH;

@@ -1,21 +1,27 @@
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { setConsoleLoggingEnabled } from '@iki/core/logger';
-import { setPlatformInfo } from '@iki/core/platform';
+import { getUserDataPath, setPlatformInfo } from '@iki/core/platform';
 import { wirePlatformContext } from '@iki/core/platform_wiring';
 import { initializeDatabase } from '@iki/store/database';
 import { getProviders } from '@iki/store/providers';
 import { getAppConfig } from '@iki/harness/config';
-import { getBuiltinToolNames, registerStandardTools, registerSwarmTool } from '@iki/harness/tools';
 import { getMcpManager } from '@iki/harness/mcp';
-import { createSwarmManager } from '@iki/harness/swarm';
+import { bootstrapHarnessHost } from '@iki/harness/runtimes/host_bootstrap';
 import { createChatService, type ChatStreamTarget } from '@iki/harness/thread_session';
-import { runConnectPlatformCommand, runGatewayCommand } from './gateway_cli';
-import { createWorkspaceSelection, runInteractiveCli } from './interactive';
 import {
-  bootstrapProvidersFromEnv,
+  bindThreadWorkspace,
+  ensureWorkspaceForPath,
+  resolveWorkspaceById,
+} from '@iki/harness/workspaces/thread_workspace';
+import {
+  normalizeReasoningEffortInput,
+  REASONING_EFFORT_LEVELS,
+} from './commands';
+import { runConnectPlatformCommand, runGatewayCommand } from './gateway_cli';
+import { runInteractiveCli } from './interactive';
+import {
   formatMissingProviderGuide,
   runCliOnboardingWizard,
 } from './onboarding';
@@ -29,6 +35,7 @@ import {
   runCliUpdateCommand,
   scheduleBackgroundUpdateCheck,
 } from './updater';
+import { runWebCommand } from './web_cli';
 
 type CliArgs = {
   dataDir: string;
@@ -39,13 +46,22 @@ type CliArgs = {
   connectOptions?: Record<string, string | boolean>;
   noStart: boolean;
   gateway: boolean;
+  web: boolean;
+  webHost?: string;
+  webPort?: number;
+  webTrustedHosts?: string[];
+  webToken?: string;
+  webNoAuth: boolean;
+  webNoOpen: boolean;
   threadId?: string;
   continueLatest: boolean;
   providerType?: string;
   providerId?: string;
   model?: string;
+  reasoningEffort?: string;
   personality?: string;
   workspace?: string;
+  noWorkspace: boolean;
   tools?: string[];
   mcpServerIds?: string[];
   skills?: string[];
@@ -58,7 +74,7 @@ type CliArgs = {
 
 const parseArgs = (rawArgv: string[]): CliArgs => {
   const argv = rawArgv[0] === '--' ? rawArgv.slice(1) : rawArgv;
-  let dataDir = process.env.IKI_DATA_DIR || path.join(os.homedir(), '.iki');
+  let dataDir = getUserDataPath();
   let setup = false;
   let update = false;
   let updateCheckOnly = false;
@@ -66,13 +82,22 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
   let connectOptions: Record<string, string | boolean> | undefined;
   let noStart = false;
   let gateway = false;
+  let web = false;
+  let webHost: string | undefined;
+  let webPort: number | undefined;
+  let webTrustedHosts: string[] | undefined;
+  let webToken: string | undefined;
+  let webNoAuth = false;
+  let webNoOpen = false;
   let threadId: string | undefined;
   let continueLatest = false;
   let providerType: string | undefined;
   let providerId: string | undefined;
   let model: string | undefined;
+  let reasoningEffort: string | undefined;
   let personality: string | undefined;
   let workspace: string | undefined;
+  let noWorkspace = false;
   let tools: string[] | undefined;
   let mcpServerIds: string[] | undefined;
   let skills: string[] | undefined;
@@ -96,10 +121,24 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
       providerId = argv[++i];
     } else if (arg === '--model' && argv[i + 1]) {
       model = argv[++i];
+    } else if ((arg === '--effort' || arg === '--reasoning-effort') && argv[i + 1]) {
+      const rawEffort = argv[++i];
+      const parsed = normalizeReasoningEffortInput(rawEffort);
+      if (!parsed.valid) {
+        console.error(
+          `Error: invalid --effort "${rawEffort}". Allowed values: default, ${REASONING_EFFORT_LEVELS.join(', ')}`
+        );
+        process.exit(1);
+      }
+      reasoningEffort = parsed.value ?? '';
     } else if (arg === '--personality' && argv[i + 1]) {
       personality = argv[++i];
     } else if ((arg === '--workspace' || arg === '-C') && argv[i + 1]) {
       workspace = path.resolve(argv[++i]);
+      noWorkspace = false;
+    } else if (arg === '--no-workspace') {
+      noWorkspace = true;
+      workspace = undefined;
     } else if (arg === '--tools' && argv[i + 1]) {
       tools = argv[++i].split(',').map(s => s.trim()).filter(Boolean);
     } else if (arg === '--mcp' && argv[i + 1]) {
@@ -136,6 +175,24 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
       noStart = true;
     } else if (positional.length === 0 && arg === 'gateway') {
       gateway = true;
+    } else if (positional.length === 0 && arg === 'web') {
+      web = true;
+    } else if (arg === '--host' && web && argv[i + 1]) {
+      webHost = argv[++i];
+    } else if (arg === '--port' && web && argv[i + 1]) {
+      const parsedPort = Number(argv[++i]);
+      if (Number.isInteger(parsedPort) && parsedPort >= 0 && parsedPort <= 65535) {
+        webPort = parsedPort;
+      }
+    } else if (arg === '--trusted-host' && web && argv[i + 1]) {
+      const nextHosts = argv[++i].split(',').map(s => s.trim()).filter(Boolean);
+      webTrustedHosts = [...(webTrustedHosts ?? []), ...nextHosts];
+    } else if (arg === '--token' && web && argv[i + 1]) {
+      webToken = argv[++i];
+    } else if (arg === '--no-auth' && web) {
+      webNoAuth = true;
+    } else if (arg === '--no-open' && web) {
+      webNoOpen = true;
     } else if (arg === '-v' || arg === '--version') {
       console.log(`iki v${resolveCliVersion()}`);
       process.exit(0);
@@ -143,6 +200,7 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
       console.log(
         'Usage: iki [options] [prompt]\n' +
           '       iki setup                  Interactive first-run provider setup wizard\n' +
+          '       iki web [--port <n>]       Launch local Web Workbench UI in your browser\n' +
           '       iki connect feishu [--lark] One-click QR setup to create & link a Feishu/Lark bot\n' +
           '       iki gateway                Start the local IM messaging gateway\n' +
           '       iki update [--check]       Check for or install the latest CLI version from npm\n' +
@@ -157,7 +215,10 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
           '  --provider <type>        Provider type (e.g. openai, anthropic, deepseek)\n' +
           '  --provider-id <id>       Provider id from models.toml\n' +
           '  --model <id>             Model id\n' +
-          '  -C, --workspace <path>   Workspace directory (defaults to cwd in interactive mode)\n' +
+          '  --effort <level>         Reasoning effort: default|none|minimal|low|medium|high|xhigh\n' +
+          '  --personality <style>    Response personality (e.g. default, concise, friendly)\n' +
+          '  -C, --workspace <path>   Workspace directory (defaults to thread workspace or cwd)\n' +
+          '  --no-workspace           Disable default workspace binding (chat-only mode)\n' +
           '  --tools <a,b>            Comma-separated tool names\n' +
           '  --mcp <id1,id2>          Comma-separated MCP server ids/names to connect\n' +
           '  --skills <a,b>           Comma-separated skill ids\n' +
@@ -182,13 +243,22 @@ const parseArgs = (rawArgv: string[]): CliArgs => {
     ...(connectOptions ? { connectOptions } : {}),
     noStart,
     gateway,
+    web,
+    ...(webHost ? { webHost } : {}),
+    ...(webPort !== undefined ? { webPort } : {}),
+    ...(webTrustedHosts ? { webTrustedHosts } : {}),
+    ...(webToken ? { webToken } : {}),
+    webNoAuth,
+    webNoOpen,
     ...(threadId ? { threadId } : {}),
     continueLatest,
     ...(providerType ? { providerType } : {}),
     ...(providerId ? { providerId } : {}),
     ...(model ? { model } : {}),
+    ...(reasoningEffort !== undefined ? { reasoningEffort } : {}),
     ...(personality ? { personality } : {}),
     ...(workspace ? { workspace } : {}),
+    noWorkspace,
     ...(tools ? { tools } : {}),
     ...(mcpServerIds ? { mcpServerIds } : {}),
     ...(skills ? { skills } : {}),
@@ -212,7 +282,7 @@ const main = async () => {
   const args = parseArgs(process.argv.slice(2));
   syncProgramStatusEnv();
   const resumeController = captureProgramResumeController();
-  const isSubcommand = Boolean(args.setup || args.update || args.connectPlatform || args.gateway);
+  const isSubcommand = Boolean(args.setup || args.update || args.connectPlatform || args.gateway || args.web);
   const useInteractive =
     !isSubcommand &&
     (args.interactive === true || (!args.printOnly && !args.prompt && Boolean(process.stdin.isTTY)));
@@ -295,17 +365,43 @@ const main = async () => {
     welcomeInstanceId = created.instanceId;
   }
 
-  registerStandardTools();
-
-  let providers = getProviders().filter(p => p.enabled);
-  if (providers.length === 0) {
-    const bootstrapped = bootstrapProvidersFromEnv(process.env);
-    if (bootstrapped.length > 0) {
-      const summary = bootstrapped.map(b => `${b.provider.id} (${b.sourceEnv})`).join(', ');
-      process.stderr.write(`[iki] Auto-configured provider from env: ${summary}\n`);
-      providers = getProviders().filter(p => p.enabled);
+  if (args.web) {
+    const webStatus = createDirectProgramStatusController({
+      rexDetected: resumeController.hasToken,
+    });
+    try {
+      const code = await runWebCommand({
+        dataDir: args.dataDir,
+        ...(args.webHost ? { host: args.webHost } : {}),
+        ...(args.webPort !== undefined ? { port: args.webPort } : {}),
+        ...(args.webTrustedHosts ? { trustedHosts: args.webTrustedHosts } : {}),
+        ...(args.webToken ? { token: args.webToken } : {}),
+        noAuth: args.webNoAuth,
+        noOpen: args.webNoOpen,
+        resumeController,
+        programStatus: webStatus,
+      });
+      process.exit(code);
+    } finally {
+      await getMcpManager().disconnectAll();
     }
   }
+
+  const hostBootstrap = await bootstrapHarnessHost({
+    swarm: { chatService },
+    initializeMcp: false,
+    bootstrapEnvProviders: true,
+    recoverStuckRuns: true,
+    runTtlCleanup: true,
+  });
+  if (hostBootstrap.bootstrappedProviders.length > 0) {
+    const summary = hostBootstrap.bootstrappedProviders
+      .map(b => `${b.provider.id} (${b.sourceEnv})`)
+      .join(', ');
+    process.stderr.write(`[iki] Auto-configured provider from env: ${summary}\n`);
+  }
+
+  let providers = getProviders().filter(p => p.enabled);
   if (providers.length === 0 && !args.providerType && process.stdin.isTTY && process.stdout.isTTY) {
     const saved = await runCliOnboardingWizard({
       dataDir: args.dataDir,
@@ -315,14 +411,54 @@ const main = async () => {
       providers = getProviders().filter(p => p.enabled);
     }
   }
+
+  const resumedThread = args.threadId
+    ? chatService.getThread(args.threadId)
+    : args.continueLatest
+      ? chatService.listThreads()[0]
+      : undefined;
+  const threadId = args.threadId ?? resumedThread?.id ?? `cli_${randomUUID().slice(0, 8)}`;
+
+  const appConfig = getAppConfig();
+  const preferredProviderId = appConfig.chat.composer.preferredProviderId?.trim() || undefined;
+  const preferredModel = appConfig.chat.composer.preferredModel?.trim() || undefined;
+  const explicitProviderOverride = Boolean(args.providerId || args.providerType);
+
   const selectedProvider =
     (args.providerId ? providers.find(p => p.id === args.providerId) : undefined) ??
     (args.providerType ? providers.find(p => p.type === args.providerType) : undefined) ??
+    (!explicitProviderOverride && resumedThread?.provider_id
+      ? providers.find(p => p.id === resumedThread.provider_id)
+      : undefined) ??
+    (!explicitProviderOverride && resumedThread?.provider_type
+      ? providers.find(p => p.type === resumedThread.provider_type)
+      : undefined) ??
+    (!explicitProviderOverride && preferredProviderId
+      ? providers.find(p => p.id === preferredProviderId)
+      : undefined) ??
     providers[0];
 
-  const providerType = args.providerType ?? selectedProvider?.type;
-  const providerId = args.providerId ?? selectedProvider?.id;
-  let model = args.model ?? selectedProvider?.models?.[0];
+  const providerType =
+    args.providerType ??
+    (args.providerId ? selectedProvider?.type : undefined) ??
+    resumedThread?.provider_type?.trim() ??
+    selectedProvider?.type;
+  const providerId =
+    args.providerId ??
+    (args.providerType ? selectedProvider?.id : undefined) ??
+    resumedThread?.provider_id?.trim() ??
+    selectedProvider?.id;
+  const canUseResumedModel = !explicitProviderOverride && Boolean(resumedThread?.model?.trim());
+  const canUsePreferredModel =
+    !explicitProviderOverride &&
+    !canUseResumedModel &&
+    Boolean(preferredModel) &&
+    (!preferredProviderId || selectedProvider?.id === preferredProviderId);
+  let model =
+    args.model ??
+    (canUseResumedModel ? resumedThread?.model?.trim() : undefined) ??
+    (canUsePreferredModel ? preferredModel : undefined) ??
+    selectedProvider?.models?.[0];
   if (!model && providerType && selectedProvider) {
     const discovered = await chatService.getModels(providerType, providerId, {
       id: selectedProvider.id,
@@ -332,18 +468,20 @@ const main = async () => {
     model = discovered[0]?.id;
   }
   if (!providerType || !model) {
+    hostBootstrap.dispose();
     console.error(formatMissingProviderGuide(args.dataDir));
     process.exit(1);
   }
 
-  const swarmManager = createSwarmManager({
-    chatService,
-    getBuiltinTools: getBuiltinToolNames,
+  const swarmManager = hostBootstrap.swarmManager ?? undefined;
+  await bootstrapHarnessHost({
+    registerTools: false,
+    bootstrapEnvProviders: false,
+    initializeMcp: true,
+    recoverStuckRuns: false,
+    runTtlCleanup: false,
   });
-  registerSwarmTool(swarmManager);
-
   const mcpManager = getMcpManager();
-  await mcpManager.initialize();
   if (args.mcpServerIds && args.mcpServerIds.length > 0) {
     const configured = mcpManager.listServers();
     for (const ref of args.mcpServerIds) {
@@ -360,8 +498,20 @@ const main = async () => {
     }
   }
 
-  const latestThread = args.continueLatest ? chatService.listThreads()[0] : undefined;
-  const threadId = args.threadId ?? latestThread?.id ?? `cli_${randomUUID().slice(0, 8)}`;
+  const resumedWorkspacePath = resumedThread?.workspace_id
+    ? resolveWorkspaceById(resumedThread.workspace_id)?.path
+    : undefined;
+  const effectiveWorkspace = args.noWorkspace
+    ? undefined
+    : (args.workspace ?? resumedWorkspacePath ?? process.cwd());
+  const effectiveReasoningEffort =
+    args.reasoningEffort !== undefined
+      ? args.reasoningEffort || undefined
+      : resumedThread?.reasoning_effort?.trim() || undefined;
+  const effectivePersonality =
+    args.personality !== undefined
+      ? args.personality.trim() || undefined
+      : resumedThread?.personality?.trim() || undefined;
 
   try {
     if (args.gateway || args.connectPlatform) {
@@ -379,29 +529,30 @@ const main = async () => {
         ...(providerId ? { providerId } : {}),
         model,
         workspace: gatewayWorkspace,
-        ...(args.personality ? { personality: args.personality } : {}),
+        ...(effectivePersonality ? { personality: effectivePersonality } : {}),
         ...(welcomeInstanceId ? { welcomeInstanceId } : {}),
         resumeController,
         programStatus: gatewayStatus,
       });
       await mcpManager.disconnectAll();
+      hostBootstrap.dispose();
       process.exit(code);
     }
 
     if (useInteractive) {
       await runInteractiveCli({
         chatService,
-        swarmManager,
+        ...(swarmManager ? { swarmManager } : {}),
         mcpManager,
         resumeController,
         dataDir: args.dataDir,
         threadId,
-        providerType: args.providerType ?? latestThread?.provider_type ?? providerType,
-        ...((args.providerId ?? latestThread?.provider_id ?? providerId)
-          ? { providerId: args.providerId ?? latestThread?.provider_id ?? providerId ?? undefined }
-          : {}),
-        model: args.model ?? latestThread?.model ?? model,
-        workspace: args.workspace ?? process.cwd(),
+        providerType,
+        ...(providerId ? { providerId } : {}),
+        model,
+        ...(effectiveReasoningEffort ? { reasoningEffort: effectiveReasoningEffort } : {}),
+        ...(effectivePersonality ? { personality: effectivePersonality } : {}),
+        ...(effectiveWorkspace ? { workspace: effectiveWorkspace } : {}),
         ...(args.tools ? { tools: args.tools } : {}),
         ...(args.mcpServerIds ? { mcpServerIds: args.mcpServerIds } : {}),
         ...(args.skills ? { skills: args.skills } : {}),
@@ -412,12 +563,16 @@ const main = async () => {
     }
 
     if (!chatService.getThread(threadId)) {
+      const workspaceRow = effectiveWorkspace ? ensureWorkspaceForPath(effectiveWorkspace) : null;
       chatService.createThread({
         id: threadId,
         title: prompt.slice(0, 48),
         provider_type: providerType,
         ...(providerId ? { provider_id: providerId } : {}),
         model,
+        ...(workspaceRow ? { workspace_id: workspaceRow.id, work_mode: 'work' as const } : {}),
+        ...(effectiveReasoningEffort ? { reasoning_effort: effectiveReasoningEffort } : {}),
+        ...(effectivePersonality ? { personality: effectivePersonality } : {}),
       });
     }
 
@@ -451,18 +606,23 @@ const main = async () => {
       role: 'user' as const,
       parts: [{ type: 'text' as const, text: prompt }],
     };
-    const activeMcpIds = mcpManager.getConnectedServerIds();
+    const activeMcpIds = args.mcpServerIds ?? mcpManager.getConnectedServerIds();
+    const workspaceSelection = effectiveWorkspace
+      ? bindThreadWorkspace(threadId, effectiveWorkspace)
+      : undefined;
 
     const result = await chatService.stream(target, {
       threadId,
       providerType,
       ...(providerId ? { providerId } : {}),
       model,
+      ...(effectiveReasoningEffort ? { reasoningEffort: effectiveReasoningEffort } : {}),
+      ...(effectivePersonality ? { personality: effectivePersonality } : {}),
       ...(args.tools ? { tools: args.tools } : {}),
       ...(activeMcpIds.length > 0 ? { mcpServerIds: activeMcpIds } : {}),
       ...(args.skills ? { skillIds: args.skills } : {}),
       ...(args.skillMode ? { skillMode: args.skillMode } : {}),
-      ...(args.workspace ? { workspaceSelection: createWorkspaceSelection(threadId, args.workspace) } : {}),
+      ...(workspaceSelection ? { workspaceSelection } : {}),
       messages: [...history, userMessage],
     });
 
@@ -498,6 +658,7 @@ const main = async () => {
       process.exit(1);
     }
   } finally {
+    hostBootstrap.dispose();
     await mcpManager.disconnectAll();
   }
 };

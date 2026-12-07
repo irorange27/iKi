@@ -38,7 +38,10 @@ export const useChatStreaming = (deps: {
   createNewThread: (options?: { model?: string }) => Promise<ChatThread | null>;
   clearCurrentThread: () => Promise<ChatThread | null>;
   ensureWorkspaceForCurrentThread: () => Promise<ChatThread | null>;
-  selectThread: (threadId: string) => Promise<void>;
+  selectThread: (
+    threadId: string,
+    options?: { force?: boolean; preserveToolState?: boolean }
+  ) => Promise<void>;
   handleThreadDeleted: (threadId: string) => Promise<void>;
   handleNewChat: () => Promise<ChatThread | null>;
 }) => {
@@ -82,7 +85,18 @@ export const useChatStreaming = (deps: {
 
   const selectThread = async (threadId: string) => {
     await stopActiveStreamIfNeeded(threadId);
-    await deps.selectThread(threadId);
+    const isSameThread = deps.currentThread.value?.id === threadId;
+    const isStreamingSameThread =
+      isSameThread &&
+      (deps.chatInstance.status.value === 'submitted' ||
+        deps.chatInstance.status.value === 'streaming');
+    if (isStreamingSameThread) {
+      return;
+    }
+    await deps.selectThread(
+      threadId,
+      isSameThread ? { force: true, preserveToolState: true } : undefined
+    );
     resetEditing();
   };
 

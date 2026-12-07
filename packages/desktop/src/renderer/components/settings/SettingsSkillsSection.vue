@@ -17,7 +17,11 @@
             <RefreshCw :size="14" :class="{ 'animate-spin': skillsLoading }" />
             {{ skillsLoading ? t('settings.skills.refreshing') : t('common.refresh') }}
           </button>
-          <button class="secondary-btn skills-btn" @click="() => openSkillsFolder()">
+          <button
+            v-if="!webRuntime.isWebRuntime"
+            class="secondary-btn skills-btn"
+            @click="() => openSkillsFolder()"
+          >
             {{ t('common.openFolder') }}
           </button>
         </div>
@@ -31,7 +35,11 @@
             {{ root.source === 'user' ? t('settings.skills.source.personal') : t('settings.skills.source.agent') }}
           </span>
           <code class="skills-path-value">{{ root.path }}</code>
-          <button class="skills-mini-btn" @click="openSkillsFolder(root.source)">
+          <button
+            v-if="!webRuntime.isWebRuntime"
+            class="skills-mini-btn"
+            @click="openSkillsFolder(root.source)"
+          >
             {{ t('common.open') }}
           </button>
         </div>
@@ -67,7 +75,11 @@
                   <div class="skill-id">{{ skill.path || skill.id }}</div>
                 </div>
                 <div class="skill-item-actions">
-                  <button class="skills-mini-btn" @click="openSkillFolder(skill.id)">
+                  <button
+                    v-if="!webRuntime.isWebRuntime"
+                    class="skills-mini-btn"
+                    @click="openSkillFolder(skill.id)"
+                  >
                     {{ t('common.open') }}
                   </button>
                   <button class="skills-mini-btn" @click="toggleSkillContent(skill.id)">
@@ -100,7 +112,11 @@
                   <div class="skill-id">{{ skill.path || skill.id }}</div>
                 </div>
                 <div class="skill-item-actions">
-                  <button class="skills-mini-btn" @click="openSkillFolder(skill.id)">
+                  <button
+                    v-if="!webRuntime.isWebRuntime"
+                    class="skills-mini-btn"
+                    @click="openSkillFolder(skill.id)"
+                  >
                     {{ t('common.open') }}
                   </button>
                   <button class="skills-mini-btn" @click="toggleSkillContent(skill.id)">
@@ -128,7 +144,9 @@ import { computed, ref, watch } from 'vue';
 import { RefreshCw } from '@lucide/vue';
 
 import { useI18n } from '../../i18n';
+import { useWorkspaces } from '../../composables/useWorkspaces';
 import { useSettingsClient } from '../../services/settings_client';
+import { useWebRuntimeState } from '../../services/web_electron_api';
 import type { SkillSummary } from '@iki/core/types/skill';
 import { getErrorMessage } from '@iki/core/utils/errors';
 
@@ -137,6 +155,11 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const settingsClient = useSettingsClient();
+const webRuntime = useWebRuntimeState();
+const { selectedWorkspace, loadWorkspaces } = useWorkspaces();
+const activeWorkspacePath = computed(() => selectedWorkspace.value?.path?.trim() || undefined);
+const skillScopeOptions = () =>
+  activeWorkspacePath.value ? { workspacePath: activeWorkspacePath.value } : undefined;
 const skillsApi =
   settingsClient.skills.list &&
   settingsClient.skills.roots &&
@@ -168,7 +191,7 @@ const loadSkillRoots = async () => {
     return;
   }
   try {
-    const roots = await skillsApi.roots();
+    const roots = await skillsApi.roots(skillScopeOptions());
     skillRoots.value = Array.isArray(roots) ? roots : [];
   } catch {
     skillRoots.value = [];
@@ -187,7 +210,7 @@ const refreshSkills = async () => {
     return;
   }
   try {
-    const list = await skillsApi.list();
+    const list = await skillsApi.list(skillScopeOptions());
     skills.value = Array.isArray(list) ? list : [];
   } catch (error: unknown) {
     skillsError.value = t('settings.skills.error.loadFailed', { error: getErrorMessage(error) });
@@ -205,7 +228,7 @@ const openSkillsFolder = async (source?: 'user' | 'agent') => {
     return;
   }
   try {
-    const result = await skillsApi.openRoot(source);
+    const result = await skillsApi.openRoot(source, skillScopeOptions());
     if (result?.success === false) {
       skillsError.value =
         result?.error || t('settings.skills.error.openFolderFailed', { error: '' });
@@ -225,7 +248,7 @@ const openSkillFolder = async (id: string) => {
     return;
   }
   try {
-    const result = await skillsApi.openSkill(id);
+    const result = await skillsApi.openSkill(id, skillScopeOptions());
     if (result?.success === false) {
       skillsError.value = result?.error || t('settings.skills.error.openSkillFailed', { error: '' });
     }
@@ -260,7 +283,10 @@ const toggleSkillContent = async (id: string) => {
     return;
   }
   try {
-    const result = await skillsApi.read(id, { maxChars: 20000 });
+    const result = await skillsApi.read(id, {
+      maxChars: 20000,
+      ...(activeWorkspacePath.value ? { workspacePath: activeWorkspacePath.value } : {}),
+    });
     if (result?.success === false) {
       skillsError.value = result?.error || t('settings.skills.error.readFailed', { error: '' });
       skillContents.value = { ...skillContents.value, [id]: '' };
@@ -296,11 +322,13 @@ const personalSkills = computed(() =>
 const agentSkills = computed(() => filteredSkills.value.filter(skill => skill.source === 'agent'));
 
 watch(
-  () => props.active,
-  active => {
+  () => [props.active, activeWorkspacePath.value] as const,
+  ([active]) => {
     if (active) {
-      void loadSkillRoots();
-      void refreshSkills();
+      void loadWorkspaces().then(() => {
+        void loadSkillRoots();
+        void refreshSkills();
+      });
     }
   },
   { immediate: true }
@@ -338,12 +366,14 @@ watch(
 .skills-btn {
   height: 28px;
   min-height: 28px;
+  border-radius: 8px;
+  font-size: 12px;
 }
 
 .skills-paths {
   margin: 10px 0 12px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
   background: var(--bg-primary);
   overflow: hidden;
 }
@@ -353,7 +383,7 @@ watch(
   gap: 10px;
   align-items: center;
   padding: 9px 12px;
-  border-top: 1px solid color-mix(in srgb, var(--border-color) 32%, transparent);
+  border-top: 0.5px solid var(--border-subtle);
 }
 
 .skills-path-row:first-child {
@@ -387,19 +417,26 @@ watch(
 .skills-search input {
   width: 100%;
   height: 32px;
-  padding: 6px 10px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 62%, transparent);
-  border-radius: var(--control-radius);
+  padding: 0 10px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 10px;
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 13px;
   box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.skills-search input::placeholder {
+  color: var(--text-muted);
 }
 
 .skills-search input:focus {
   outline: none;
   border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-color) 18%, transparent);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .skills-empty {
@@ -426,8 +463,8 @@ watch(
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 500;
   color: var(--text-secondary);
   margin-bottom: 8px;
 }
@@ -439,22 +476,32 @@ watch(
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--bg-primary);
-  border: 1px solid color-mix(in srgb, var(--border-color) 48%, transparent);
+  border: 0.5px solid var(--border-color);
   color: var(--text-secondary);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 
 .skills-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  overflow: hidden;
 }
 
 .skill-item {
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 10px;
-  background: var(--bg-primary);
-  padding: 12px 14px;
+  border: none;
+  border-top: 0.5px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  padding: 11px 14px;
+}
+
+.skill-item:first-child {
+  border-top: none;
 }
 
 .skill-item-header {
@@ -473,14 +520,14 @@ watch(
 
 .skill-name {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-primary);
 }
 
 .skill-desc {
   color: var(--text-secondary);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 18px;
 }
 
 .skill-id {
@@ -501,25 +548,24 @@ watch(
 }
 
 .skills-mini-btn {
-  height: 26px;
-  padding: 0 9px;
-  border: 1px solid color-mix(in srgb, var(--border-color) 55%, transparent);
-  border-radius: 6px;
-  background: var(--bg-secondary);
+  height: 28px;
+  padding: 0 10px;
+  border: 0.5px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .skills-mini-btn:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
-  border-color: color-mix(in srgb, var(--accent-color) 45%, var(--border-color));
 }
 
 .skill-content {
@@ -529,12 +575,13 @@ watch(
 .skill-content-pre {
   max-height: 300px;
   overflow: auto;
-  background: color-mix(in srgb, var(--bg-secondary) 65%, transparent);
-  border: 1px solid color-mix(in srgb, var(--border-color) 42%, transparent);
-  border-radius: 8px;
+  background: var(--bg-code);
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 10px;
   padding: 10px 12px;
+  font-family: var(--font-mono);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.5;
   color: var(--text-primary);
   white-space: pre-wrap;
   word-break: break-word;

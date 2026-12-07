@@ -1,8 +1,4 @@
 .sidebar-shell {
-  /* Separation is drawn, not shaded: the shell edge and the boxes inside it
-     all key off one hairline derived from the live border token, so injected
-     themes re-resolve it. Never pair a full-strength border with these. */
-  --sidebar-hairline: color-mix(in srgb, var(--sidebar-border) 55%, transparent);
   --sidebar-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sidebar-duration: 240ms;
   position: relative;
@@ -10,15 +6,11 @@
   flex-direction: column;
   flex: none;
   min-width: 210px;
-  /* 8px inset + 18px radius shares the (26, 26) corner center with Tahoe
-     window corners and the native close button for concentric framing. */
   margin: 8px 0 8px 8px;
-  border-radius: 18px;
+  border-radius: 16px;
   overflow: hidden;
   background-color: var(--sidebar-background);
-  box-shadow:
-    inset 0 0 0 1px var(--sidebar-hairline),
-    var(--theme-surface-inset-highlight);
+  box-shadow: inset 0 0 0 0.5px var(--border-subtle);
   transition:
     width var(--sidebar-duration) var(--sidebar-ease),
     margin-left var(--sidebar-duration) var(--sidebar-ease),
@@ -32,7 +24,7 @@
   margin-left: 0;
   opacity: 0;
   pointer-events: none;
-  box-shadow: inset 0 0 0 1px transparent;
+  box-shadow: inset 0 0 0 0.5px transparent;
 }
 
 /* Drag-resize must track the cursor 1:1; the shell's width transition would
@@ -93,33 +85,34 @@
   display: flex;
   flex: 1;
   align-items: center;
-  gap: 4px;
-  border: none;
-  border-radius: var(--control-radius);
-  background: var(--bg-tertiary);
+  gap: 2px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
   padding: 2px;
-  height: 28px;
+  height: 30px;
 }
 
 .sidebar-new-task-btn {
   flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: var(--control-radius);
-  background: var(--bg-tertiary);
+  width: 30px;
+  height: 30px;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
+  cursor: pointer;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-new-task-btn:hover {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .sidebar-group-tab {
@@ -128,17 +121,18 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
+  height: 100%;
   border: none;
-  border-radius: var(--control-radius-sm);
+  border-radius: 8px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  padding: 3px 6px;
-  font-size: 11px;
+  padding: 2px 6px;
+  font-size: 11.5px;
   font-weight: 500;
   transition:
-    background-color 0.15s,
-    color 0.15s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-group-tab:hover {
@@ -146,9 +140,8 @@
 }
 
 .sidebar-group-tab--active {
-  background: var(--sidebar-active);
-  box-shadow: inset 0 0 0 1px var(--sidebar-hairline);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-active);
+  color: var(--text-primary);
 }
 
 /* Action list (new chat / search / automations / settings) */
@@ -163,38 +156,40 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  height: 30px;
+  height: 32px;
   border: none;
-  border-radius: var(--control-radius);
+  border-radius: 10px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  padding: 0 8px;
-  font-size: 13px;
+  padding: 0 10px;
+  font-size: 13.5px;
   text-align: left;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-action-item:hover {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .sidebar-action-item--active {
-  background: var(--sidebar-active);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-active);
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 /* Row meta: relative time + running dot, hidden while hover actions show */
 .chat-item-time {
   position: absolute;
-  right: 12px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--text-muted);
+  opacity: 0.78;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
   transition: opacity 0.15s;
@@ -212,8 +207,8 @@
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: var(--success-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-color) 18%, transparent);
+  background: var(--status-success-color);
+  box-shadow: 0 0 0 3px rgba(var(--success-rgb), 0.18);
   pointer-events: none;
 }
 
@@ -231,7 +226,7 @@
   text-transform: none;
   letter-spacing: 0;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .sidebar-show-more {
@@ -246,12 +241,12 @@
   text-align: left;
   padding: 5px 8px;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-show-more:hover {
-  background: var(--sidebar-accent);
+  background: var(--bg-hover);
   color: var(--text-secondary);
 }
 
@@ -265,15 +260,18 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border: 1px solid var(--sidebar-hairline);
-  border-radius: var(--control-radius);
-  background: var(--bg-tertiary);
-  padding: 4px 8px;
-  transition: border-color 0.2s;
+  border: 0.5px solid var(--border-subtle);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  padding: 5px 9px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .sidebar-search-box:focus-within {
-  border-color: var(--sidebar-primary);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.16);
 }
 
 .sidebar-search-icon {
@@ -286,9 +284,9 @@
   min-width: 0;
   border: none;
   background: transparent;
-  color: var(--sidebar-accent-foreground);
+  color: var(--text-primary);
   font-size: 13px;
-  padding: 2px 0;
+  padding: 1px 0;
   outline: none;
 }
 
@@ -302,19 +300,19 @@
   align-items: center;
   justify-content: center;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
   padding: 2px;
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-search-clear:hover {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .chat-message-match {
@@ -351,16 +349,17 @@
 .sidebar-shell.sidebar-resizing .resize-handle-indicator {
   opacity: 1;
   height: 44px;
-  background-color: color-mix(in srgb, var(--accent-color) 65%, var(--border-color));
+  background-color: rgba(var(--accent-rgb), 0.65);
 }
 
 .chat-item {
   /* Row titles read at primary ink; hierarchy comes from the wash on
      hover/selected and the muted time cell, not from dimming the title. */
+  padding-right: 82px;
   color: var(--text-primary);
   transition:
-    background-color 0.2s,
-    color 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .chat-item-row + .chat-item-row {
@@ -373,8 +372,8 @@
 }
 
 .chat-item:hover {
-  background-color: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 /* Keyboard focus keeps a visible ring inside the row; pointer focus stays
@@ -385,8 +384,9 @@
 }
 
 .chat-item-active {
-  background-color: var(--sidebar-active);
-  color: var(--sidebar-accent-foreground);
+  background-color: var(--bg-active);
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .chat-item-title {
@@ -421,8 +421,8 @@
 
 .chat-item-badge {
   border-radius: 999px;
-  border: 1px solid var(--sidebar-hairline);
-  background: var(--bg-tertiary);
+  border: 0.5px solid var(--border-subtle);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   padding: 2px 8px;
   font-size: 11px;
@@ -440,9 +440,9 @@
 }
 
 .sidebar-section-divider {
-  height: 1px;
+  height: 0.5px;
   margin-bottom: 12px;
-  background: var(--sidebar-hairline);
+  background: var(--border-subtle);
 }
 
 .sidebar-section-header {
@@ -496,7 +496,7 @@
 
 .sidebar-section-count {
   border-radius: 999px;
-  background: var(--bg-tertiary);
+  background: var(--bg-surface);
   color: var(--text-secondary);
   padding: 1px 7px;
   font-size: 10px;
@@ -568,13 +568,14 @@
   display: flex;
   min-width: 220px;
   flex-direction: column;
-  gap: 4px;
-  border: 1px solid var(--sidebar-hairline);
+  gap: 2px;
+  border: 0;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--sidebar-background) 92%, transparent);
-  padding: 8px;
-  box-shadow: var(--app-shell-shadow);
-  backdrop-filter: blur(16px);
+  background: var(--bg-popover);
+  padding: 6px;
+  box-shadow: var(--elevation-prominent);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
   z-index: var(--z-menu);
 }
 
@@ -584,27 +585,26 @@
   align-items: center;
   gap: 10px;
   border: none;
-  border-radius: 10px;
+  border-radius: 8px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  padding: 10px 12px;
+  padding: 8px 10px;
   text-align: left;
   transition:
-    background-color 0.2s,
-    color 0.2s,
-    box-shadow 0.2s;
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .sidebar-menu-item:hover {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .sidebar-menu-divider {
-  height: 1px;
-  margin: 2px 6px;
-  background: color-mix(in srgb, var(--sidebar-border) 82%, transparent);
+  height: 0.5px;
+  margin: 4px 6px;
+  background: var(--border-subtle);
 }
 
 .sidebar-menu-item-icon {
@@ -636,7 +636,7 @@
    overflow-y-scroll keeps the gutter reserved, so revealing it never reflows
    a row. */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
@@ -646,15 +646,15 @@
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background-color: transparent;
-  border-radius: 3px;
+  border-radius: 999px;
 }
 
 .custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background-color: var(--sidebar-border);
+  background-color: var(--scrollbar-thumb);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: var(--text-muted);
+  background-color: var(--scrollbar-thumb-hover);
 }
 
 /* Project switcher on the section header: hidden until hover/focus/open. */

@@ -45,6 +45,23 @@ export type ProviderInput = Partial<Provider> &
   Pick<Provider, 'id' | 'name' | 'type' | 'apiKey' | 'models'>;
 
 export type ChatThreadInput = Partial<ChatThread>;
+
+export type ThreadCompactionResult =
+  | {
+      compacted: true;
+      omittedCount: number;
+      keptCount: number;
+      firstKeptMessageId?: string;
+      summary: string;
+    }
+  | {
+      compacted: false;
+      reason: string;
+    };
+
+export type ThreadMessagesUpdatedEvent = {
+  threadId: string;
+};
 /**
  * The message an IPC caller hands over, in the one shape that exists: the
  * structured ChatUiMessage the session log stores. Electron structured-clones
@@ -150,6 +167,7 @@ export interface ElectronApi {
       exportMarkdown: (
         threadId: string
       ) => Promise<{ success: boolean; filePath?: string; error?: string }>;
+      compact: (threadId: string) => Promise<ThreadCompactionResult>;
       delete: (id: string) => Promise<void>;
       searchContent: (
         query: string,
@@ -195,6 +213,7 @@ export interface ElectronApi {
   workspaces: {
     list: () => Promise<Workspace[]>;
     getVisible: () => Promise<Workspace[]>;
+    getById: (id: string) => Promise<Workspace | null>;
     pickDirectory: () => Promise<Workspace | null>;
     initAgentInstructions: (threadId: string) => Promise<{
       ok: boolean;
@@ -221,11 +240,20 @@ export interface ElectronApi {
     onDownloadProgress: (callback: (payload: WhisperNodeDownloadProgress) => void) => () => void;
   };
   skills: {
-    list: () => Promise<SkillSummary[]>;
-    roots: () => Promise<SkillRootEntry[]>;
-    openRoot: (source?: SkillSource) => Promise<WindowActionResult>;
-    openSkill: (id: string) => Promise<WindowActionResult>;
-    read: (id: string, options?: { maxChars?: number }) => Promise<SkillReadResult>;
+    list: (options?: { workspacePath?: string }) => Promise<SkillSummary[]>;
+    roots: (options?: { workspacePath?: string }) => Promise<SkillRootEntry[]>;
+    openRoot: (
+      source?: SkillSource,
+      options?: { workspacePath?: string }
+    ) => Promise<WindowActionResult>;
+    openSkill: (
+      id: string,
+      options?: { workspacePath?: string }
+    ) => Promise<WindowActionResult>;
+    read: (
+      id: string,
+      options?: { maxChars?: number; workspacePath?: string }
+    ) => Promise<SkillReadResult>;
   };
   awaiters: {
     onPush: (callback: (payload: unknown) => void) => () => void;
@@ -257,6 +285,9 @@ export interface ElectronApi {
     resolveElement: (request?: DevToolsResolveRequest) => Promise<DevToolsSourceResult>;
   };
   onOpenSettings: (callback: () => void) => () => void;
+  onThreadsUpdated: (callback: () => void) => () => void;
+  onWorkspacesUpdated: (callback: () => void) => () => void;
+  onThreadMessagesUpdated: (callback: (payload: ThreadMessagesUpdatedEvent) => void) => () => void;
 
   closeWindow: () => void;
   setWindowShadow: (enabled: boolean) => void;
