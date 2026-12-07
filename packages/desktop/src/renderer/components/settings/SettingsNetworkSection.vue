@@ -3,28 +3,6 @@
     <div class="config-group">
       <div class="card-header">
         <div>
-          <h3>{{ t('settings.network.webSearch.title') }}</h3>
-          <p class="group-description">{{ t('settings.network.webSearch.description') }}</p>
-        </div>
-      </div>
-
-      <label class="input-label">
-        <span>{{ t('settings.network.webSearch.engine') }}</span>
-        <SettingsSelect
-          class="network-web-search-select"
-          :model-value="config.network.webSearch.preferredEngine"
-          :options="webSearchEngineOptions"
-          :aria-label="t('settings.network.webSearch.engineAria')"
-          @update:model-value="updateWebSearchEngineSelection"
-        />
-      </label>
-
-      <p class="card-help">{{ t('settings.network.webSearch.fallbackHint') }}</p>
-    </div>
-
-    <div class="config-group">
-      <div class="card-header">
-        <div>
           <h3>{{ t('settings.network.proxy.title') }}</h3>
           <p class="group-description">{{ t('settings.network.proxy.description') }}</p>
         </div>
@@ -245,12 +223,6 @@ const getSearchEngineLabel = (engine: WebSearchEngine): string => {
   return t('settings.network.webSearch.google');
 };
 
-const webSearchEngineOptions = computed(() => [
-  { value: 'google', label: getSearchEngineLabel('google') },
-  { value: 'duckduckgo', label: getSearchEngineLabel('duckduckgo') },
-  { value: 'bing', label: getSearchEngineLabel('bing') },
-]);
-
 const getInputValue = (event: Event): string =>
   (event.target as HTMLInputElement | null)?.value ?? '';
 
@@ -284,23 +256,9 @@ const updateProxy = <K extends keyof AppConfig['network']['proxy']>(
   emitConfigChange();
 };
 
-const updateWebSearch = <K extends keyof AppConfig['network']['webSearch']>(
-  key: K,
-  value: AppConfig['network']['webSearch'][K]
-) => {
-  configStore.updateNetworkWebSearch(key, value);
-  emitConfigChange();
-};
-
 const updateProxyTypeSelection = (value: string) => {
   if (value === 'http' || value === 'https' || value === 'socks5') {
     updateProxy('type', value);
-  }
-};
-
-const updateWebSearchEngineSelection = (value: string) => {
-  if (value === 'google' || value === 'duckduckgo' || value === 'bing') {
-    updateWebSearch('preferredEngine', value);
   }
 };
 

@@ -155,9 +155,6 @@
             @reset="resetSection('network')"
           />
 
-          <h2 class="settings-page-title">{{ t('settings.menu.security') }}</h2>
-          <SettingsSecuritySection @config-change="autoSave" @reset="resetSection('security')" />
-
           <SettingsKeybindingsSection
             @config-change="autoSave"
             @reset="resetSection('keybindings')"
@@ -196,7 +193,6 @@ import {
 
 import SettingsGeneralSection from '../components/settings/SettingsGeneralSection.vue';
 import SettingsUiSection from '../components/settings/SettingsUiSection.vue';
-import SettingsSecuritySection from '../components/settings/SettingsSecuritySection.vue';
 import SettingsKeybindingsSection from '../components/settings/SettingsKeybindingsSection.vue';
 import SettingsDevSection from '../components/settings/SettingsDevSection.vue';
 import ProvidersSettings from '../components/settings/ProvidersSettings.vue';

@@ -90,50 +90,6 @@
           </div>
         </template>
 
-        <template #toolbar-left>
-          <PopoverRoot v-model:open="permissionPanelOpen">
-            <PopoverTrigger as-child>
-              <button
-                class="composer-permission-chip"
-                :class="{ 'composer-permission-chip--auto': approvalPolicy === 'never' }"
-                :title="t('chat.input.permission.title')"
-              >
-                <ShieldCheck class="h-3.5 w-3.5" />
-                <span>{{ permissionChipLabel }}</span>
-              </button>
-            </PopoverTrigger>
-            <PopoverPortal>
-              <PopoverContent class="permission-panel" side="top" align="start" :side-offset="8">
-                <p class="permission-panel-title">{{ t('chat.input.permission.panelTitle') }}</p>
-                <div role="radiogroup" :aria-label="t('chat.input.permission.panelTitle')">
-                  <button
-                    v-for="option in permissionOptions"
-                    :key="option.value"
-                    class="permission-option"
-                    :class="{ 'permission-option--selected': approvalPolicy === option.value }"
-                    role="radio"
-                    :aria-checked="approvalPolicy === option.value"
-                    :data-policy="option.value"
-                    @click="selectApprovalPolicy(option.value)"
-                  >
-                    <span class="permission-option-icon" aria-hidden="true">
-                      <component :is="option.icon" class="h-4 w-4" />
-                    </span>
-                    <span class="permission-option-copy">
-                      <span class="permission-option-name">{{ option.name }}</span>
-                      <span class="permission-option-desc">{{ option.description }}</span>
-                    </span>
-                    <Check
-                      v-if="approvalPolicy === option.value"
-                      class="permission-option-check h-4 w-4"
-                    />
-                  </button>
-                </div>
-              </PopoverContent>
-            </PopoverPortal>
-          </PopoverRoot>
-        </template>
-
         <template #toolbar-right>
           <HoverCardRoot v-if="composerContextUsage" :open-delay="150" :close-delay="80">
             <HoverCardTrigger as-child>
@@ -276,8 +232,6 @@
 
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue';
-import type { Component } from 'vue';
-import { Check, Hand, Settings, ShieldCheck, Zap } from '@lucide/vue';
 import type { Provider } from '@iki/core/types/provider';
 import {
   buildContextCompositionRows,
@@ -308,11 +262,8 @@ import { useSpeechInput } from '../composables/useSpeechInput';
 import { useRunStatus } from '../composables/useRunStatus';
 import { useWorkspaces } from '../composables/useWorkspaces';
 import { useThreadSessionStore } from '../store/thread_session';
-import { useConfigStore } from '../store/config';
-import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger , HoverCardContent, HoverCardPortal, HoverCardRoot, HoverCardTrigger } from 'reka-ui';
-import {
-  parseApprovalPolicy,
- resolveThreadWorkMode } from '@iki/harness/workspaces/thread_mode';
+import { HoverCardContent, HoverCardPortal, HoverCardRoot, HoverCardTrigger } from 'reka-ui';
+import { resolveThreadWorkMode } from '@iki/harness/workspaces/thread_mode';
 import { storeToRefs } from 'pinia';
 import { useI18n } from '../i18n';
 import { getElectronAPI } from '../services/electron_api';
@@ -320,55 +271,6 @@ import { getElectronAPI } from '../services/electron_api';
 const electronAPI = getElectronAPI();
 const { t } = useI18n();
 const threadSession = useThreadSessionStore();
-const configStore = useConfigStore();
-const autoApproveEnabled = computed(
-  () => configStore.config?.general?.autoApproveToolRequests === true
-);
-const approvalPolicy = computed(() => props.approvalPolicy ?? '');
-const permissionPanelOpen = ref(false);
-
-const permissionOptions = computed<
-  { value: string; icon: Component; name: string; description: string }[]
->(() => [
-  {
-    value: 'askRisky',
-    icon: Settings,
-    name: t('chat.input.permission.defaultName'),
-    description: t('chat.input.permission.defaultDesc'),
-  },
-  {
-    value: 'always',
-    icon: Hand,
-    name: t('chat.input.permission.alwaysName'),
-    description: t('chat.input.permission.alwaysDesc'),
-  },
-  {
-    value: 'trustWorkspace',
-    icon: ShieldCheck,
-    name: t('chat.input.permission.trustName'),
-    description: t('chat.input.permission.trustDesc'),
-  },
-  {
-    value: 'never',
-    icon: Zap,
-    name: t('chat.input.permission.fullName'),
-    description: t('chat.input.permission.fullDesc'),
-  },
-]);
-
-const permissionChipLabel = computed(() => {
-  if (approvalPolicy.value === 'never') return t('chat.input.permission.fullChip');
-  if (approvalPolicy.value === 'trustWorkspace') return t('chat.input.permission.trustChip');
-  if (approvalPolicy.value === 'always') return t('chat.input.permission.alwaysChip');
-  return autoApproveEnabled.value
-    ? t('chat.input.permission.auto')
-    : t('chat.input.permission.ask');
-});
-
-const selectApprovalPolicy = (value: string) => {
-  void threadSession.setApprovalPolicy(parseApprovalPolicy(value) ?? 'askRisky');
-  permissionPanelOpen.value = false;
-};
 const {
   currentThread,
   isIncognito,

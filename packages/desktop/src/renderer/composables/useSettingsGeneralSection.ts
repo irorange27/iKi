@@ -109,10 +109,6 @@ export const useSettingsGeneralSection = (params: {
     })),
   ]);
 
-  const shellApprovalModeOptions = computed(() => [
-    { value: 'always', label: t('settings.general.shellApproval.alwaysRequired') },
-  ]);
-
   const languageOptions = computed(() => [
     { value: 'en', label: t('language.english') },
     { value: 'zh-CN', label: t('language.chineseSimplified') },
@@ -195,11 +191,6 @@ export const useSettingsGeneralSection = (params: {
   });
 
   const canTestToolModel = computed(() => configuredToolModelTestConfig.value !== null);
-  const shellApprovalDescription = computed(() =>
-    config.value.general.autoApproveToolRequests
-      ? t('settings.general.shellApproval.bypassed')
-      : t('settings.general.shellApproval.description')
-  );
   const isCheckingForUpdates = computed(
     () => updateStatus.value?.state === 'checking' || updateStatus.value?.state === 'downloading'
   );
@@ -508,20 +499,6 @@ export const useSettingsGeneralSection = (params: {
     params.onConfigChange();
   };
 
-  const updateToolExecution = <K extends keyof AppConfig['toolExecution']>(
-    key: K,
-    value: AppConfig['toolExecution'][K]
-  ) => {
-    configStore.updateToolExecution(key, value);
-    params.onConfigChange();
-  };
-
-  const updateShellApprovalMode = (value: string) => {
-    if (value === 'always') {
-      updateToolExecution('shellApprovalMode', value);
-    }
-  };
-
   const formatGeneralLabel = (key: string): string => {
     const translatedLabels: Record<string, string> = {
       startMinimized: t('settings.general.startMinimized'),
@@ -568,10 +545,6 @@ export const useSettingsGeneralSection = (params: {
     }
   };
 
-  const toggleAutoApproveToolRequests = () => {
-    updateGeneral('autoApproveToolRequests', !config.value.general.autoApproveToolRequests);
-  };
-
   let removeUpdateStatusListener: () => void = () => undefined;
 
   onMounted(async () => {
@@ -600,16 +573,12 @@ export const useSettingsGeneralSection = (params: {
     isTestingModel,
     languageOptions,
     selectedToolModelOptionValue,
-    shellApprovalDescription,
-    shellApprovalModeOptions,
     testToolModel,
-    toggleAutoApproveToolRequests,
     toolModelSelectOptions,
     toolModelTestResult,
     updateCompanion,
     updateGeneral,
     updateLanguageSelection,
-    updateShellApprovalMode,
     updateStatus,
     updateStatusDescription,
     updateStatusMeta,

@@ -70,23 +70,10 @@ export const useMcpSettings = (onConfigChange: () => void) => {
   const editingServerId = ref<string | null>(null);
   const form = ref<ServerForm>(createEmptyForm());
 
-  const mcpDefaultApprovalModeOptions = computed(() => [
-    { value: 'safe-only', label: t('settings.mcp.approval.safeOnly') },
-    { value: 'always', label: t('settings.mcp.approval.always') },
-    { value: 'never', label: t('settings.mcp.approval.never') },
-  ]);
-
   const mcpTransportOptions = computed(() => [
     { value: 'stdio', label: t('settings.mcp.transport.stdio') },
     { value: 'streamable-http', label: t('settings.mcp.transport.streamableHttp') },
     { value: 'sse', label: t('settings.mcp.transport.sse') },
-  ]);
-
-  const mcpApprovalOverrideOptions = computed(() => [
-    { value: '', label: t('settings.mcp.approval.globalDefault') },
-    { value: 'safe-only', label: t('settings.mcp.approval.safeOnlyShort') },
-    { value: 'always', label: t('settings.mcp.approval.always') },
-    { value: 'never', label: t('settings.mcp.approval.never') },
   ]);
 
   const updateMcp = <K extends keyof AppConfig['mcp']>(key: K, value: AppConfig['mcp'][K]) => {
@@ -94,16 +81,8 @@ export const useMcpSettings = (onConfigChange: () => void) => {
     onConfigChange();
   };
 
-  const updateDefaultApprovalModeSelection = (value: string) => {
-    updateMcp('defaultApprovalMode', value as AppConfig['mcp']['defaultApprovalMode']);
-  };
-
   const updateFormTransportSelection = (value: string) => {
     form.value.transport = value as McpTransport;
-  };
-
-  const updateFormApprovalModeSelection = (value: string) => {
-    form.value.approvalMode = value as ServerForm['approvalMode'];
   };
 
   const loadServers = async (options?: { clearActionError?: boolean }) => {
@@ -455,8 +434,6 @@ export const useMcpSettings = (onConfigChange: () => void) => {
     formatTimestamp,
     formatTransport,
     loadServers,
-    mcpApprovalOverrideOptions,
-    mcpDefaultApprovalModeOptions,
     mcpTransportOptions,
     refreshTools,
     saveServer,
@@ -467,8 +444,6 @@ export const useMcpSettings = (onConfigChange: () => void) => {
     startEditServer,
     statusClass,
     statusLabel,
-    updateDefaultApprovalModeSelection,
-    updateFormApprovalModeSelection,
     updateFormTransportSelection,
     updateMcp,
   };

@@ -45,22 +45,6 @@
     </div>
 
     <div class="config-group">
-      <h3>{{ t('settings.general.shellApproval.title') }}</h3>
-      <p class="group-description">{{ shellApprovalDescription }}</p>
-      <div class="input-label">
-        <span>{{ t('settings.general.shellApproval.label') }}</span>
-        <SettingsSelect
-          class="general-shell-approval-select"
-          :model-value="config.toolExecution.shellApprovalMode"
-          :options="shellApprovalModeOptions"
-          :disabled="config.general.autoApproveToolRequests"
-          :aria-label="t('settings.general.shellApproval.label')"
-          @update:model-value="updateShellApprovalMode"
-        />
-      </div>
-    </div>
-
-    <div class="config-group">
       <h3>{{ t('settings.general.language.title') }}</h3>
       <div class="input-label">
         <span>{{ t('settings.general.language.label') }}</span>
@@ -198,39 +182,6 @@
       </div>
     </div>
 
-    <div class="config-group">
-      <h3>{{ t('settings.general.permissionRequests.title') }}</h3>
-      <p class="group-description">
-        {{ t('settings.general.permissionRequests.description') }}
-      </p>
-      <button
-        type="button"
-        class="permission-request-card general-auto-approve-switch"
-        :class="{
-          'permission-request-card-enabled': config.general.autoApproveToolRequests,
-        }"
-        role="switch"
-        :aria-checked="config.general.autoApproveToolRequests ? 'true' : 'false'"
-        :aria-label="t('settings.general.permissionRequests.autoApproveAria')"
-        @click="toggleAutoApproveToolRequests"
-      >
-        <span class="permission-request-copy">
-          <span class="permission-request-title">
-            {{ t('settings.general.permissionRequests.autoApproveTitle') }}
-          </span>
-          <span class="permission-request-description">
-            {{ t('settings.general.permissionRequests.autoApproveDescription') }}
-          </span>
-          <span class="permission-request-warning">
-            {{ t('settings.general.permissionRequests.autoApproveWarning') }}
-          </span>
-        </span>
-        <span class="permission-request-switch" aria-hidden="true">
-          <span class="permission-request-switch-thumb" />
-        </span>
-      </button>
-    </div>
-
     <div class="config-actions">
       <button class="reset-btn" type="button" @click="emit('reset')">
         {{ t('settings.general.reset') }}
@@ -277,16 +228,12 @@ const {
   isTestingModel,
   languageOptions,
   selectedToolModelOptionValue,
-  shellApprovalDescription,
-  shellApprovalModeOptions,
   testToolModel,
-  toggleAutoApproveToolRequests,
   toolModelSelectOptions,
   toolModelTestResult,
   updateCompanion,
   updateGeneral,
   updateLanguageSelection,
-  updateShellApprovalMode,
   updateStatus,
   updateStatusDescription,
   updateStatusMeta,

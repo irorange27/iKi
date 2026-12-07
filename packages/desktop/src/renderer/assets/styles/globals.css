@@ -225,79 +225,6 @@
     color: var(--accent-color);
   }
 
-  .permission-panel {
-    z-index: var(--z-menu);
-    width: 320px;
-    border: 0;
-    border-radius: 14px;
-    background: var(--bg-popover);
-    backdrop-filter: blur(28px) saturate(140%);
-    -webkit-backdrop-filter: blur(28px) saturate(140%);
-    box-shadow: var(--elevation-prominent);
-    padding: 8px;
-  }
-
-  .permission-panel-title {
-    margin: 0 0 6px;
-    padding: 2px 8px 0;
-    font-size: 11px;
-    font-weight: 500;
-    color: var(--text-muted);
-  }
-
-  .permission-option {
-    display: flex;
-    width: 100%;
-    align-items: flex-start;
-    gap: 10px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    padding: 8px;
-    text-align: left;
-    cursor: pointer;
-    color: var(--text-primary);
-  }
-
-  .permission-option:hover {
-    background: var(--bg-hover);
-  }
-
-  .permission-option--selected {
-    background: var(--bg-active);
-  }
-
-  .permission-option-icon {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    color: var(--text-muted);
-  }
-
-  .permission-option--selected .permission-option-icon {
-    color: var(--accent-color);
-  }
-
-  .permission-option-copy {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .permission-option-name {
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  .permission-option-desc {
-    font-size: 11px;
-    line-height: 1.4;
-    color: var(--text-muted);
-  }
-
   .context-usage-panel {
     z-index: var(--z-menu);
     width: 264px;
@@ -409,40 +336,6 @@
     margin: 8px 0 0;
     font-size: 11px;
     color: var(--text-muted);
-  }
-
-  .permission-option-check {
-    flex-shrink: 0;
-    margin-top: 2px;
-    color: var(--accent-color);
-  }
-
-  /* Permission mode chip in the composer bottom bar */
-  .composer-permission-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 10px;
-    border: none;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--text-secondary);
-    font-size: 12px;
-    white-space: nowrap;
-    cursor: pointer;
-    transition:
-      background-color 0.15s,
-      color 0.15s;
-  }
-
-  .composer-permission-chip:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .composer-permission-chip--auto {
-    color: var(--accent-color);
   }
 
   .composer-chip {

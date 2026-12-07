@@ -22,16 +22,6 @@
         {{ t('settings.mcp.remoteBlocked') }}
       </p>
 
-      <label class="input-label">
-        <span>{{ t('settings.mcp.defaultApprovalMode') }}</span>
-        <SettingsSelect
-          :model-value="config.mcp.defaultApprovalMode"
-          :options="mcpDefaultApprovalModeOptions"
-          :aria-label="t('settings.mcp.defaultApprovalModeAria')"
-          @update:model-value="updateDefaultApprovalModeSelection"
-        />
-      </label>
-
       <div class="config-inline">
         <label class="input-label">
           <span>{{ t('settings.mcp.requestTimeoutMs') }}</span>
@@ -195,15 +185,6 @@
         </label>
         <SettingsSwitch v-model="form.enabled" :title="t('common.enabled')" />
         <label class="input-label">
-          <span>{{ t('settings.mcp.form.approvalOverride') }}</span>
-          <SettingsSelect
-            :model-value="form.approvalMode"
-            :options="mcpApprovalOverrideOptions"
-            :aria-label="t('settings.mcp.form.approvalOverrideAria')"
-            @update:model-value="updateFormApprovalModeSelection"
-          />
-        </label>
-        <label class="input-label">
           <span>{{ t('settings.mcp.form.toolAllowlist') }}</span>
           <textarea
             v-model="form.toolAllowlist"
@@ -333,8 +314,6 @@ const {
   formatTimestamp,
   formatTransport,
   loadServers,
-  mcpApprovalOverrideOptions,
-  mcpDefaultApprovalModeOptions,
   mcpTransportOptions,
   refreshTools,
   saveServer,
@@ -345,8 +324,6 @@ const {
   startEditServer,
   statusClass,
   statusLabel,
-  updateDefaultApprovalModeSelection,
-  updateFormApprovalModeSelection,
   updateFormTransportSelection,
   updateMcp,
 } = useMcpSettings(() => emit('config-change'));
