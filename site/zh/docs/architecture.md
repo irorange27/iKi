@@ -9,7 +9,7 @@ iKi 采用清晰分层的 TypeScript Monorepo 结构。
 
 ## 包结构与依赖方向 {#layout}
 
-全部核心业务逻辑位于纯 Node/TypeScript 包中（`packages/core` 至 `packages/harness`）。`packages/cli`、`packages/desktop` 与 `packages/im`（即时通信网关壳层）均为薄壳入口，共用同一套 `@iki/harness` 运行时。
+全部核心业务逻辑位于纯 Node/TypeScript 包中（`packages/core` 至 `packages/harness`）。`packages/cli`、`packages/web`、`packages/im` 与 `packages/desktop` 均为薄壳入口，共计 15 个包，共用同一套 `@iki/harness` 运行时。
 
 包间依赖严格自上而下（入口层 → `harness` → 运行时与存储层 → 基础层），禁止循环依赖与反向依赖，并在每次静态检查中通过 `.dependency-cruiser.cjs` 自动校验。
 

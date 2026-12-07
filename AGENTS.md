@@ -1,8 +1,8 @@
 # AGENTS.md — iKi orientation
 
-**iKi**: an  AI agent harness for durable, multi-agent, long-horizon work, with terminal CLI (`@iki/cli`) and macOS Electron (`@iki/desktop`) surfaces. Supports any model provider.
+**iKi**: an AI agent harness with terminal CLI (`@iki/cli`), local Web workbench (`@iki/web`), Feishu/Lark IM gateway (`@iki/im`), and macOS Electron (`@iki/desktop`) surfaces sharing `~/.iki/`. Supports any `@earendil-works/pi-ai` model provider.
 
-**Golden rule:** all business logic lives in pure Node/TS workspace packages (`packages/core` .. `packages/harness`). `packages/cli` and `packages/desktop` are thin shells; dependencies point one way only (`cli` / `desktop` → `harness` → lower packages), enforced by `.dependency-cruiser.cjs`.
+**Golden rule:** all business logic lives in pure Node/TS workspace packages (`packages/core` .. `packages/harness`). `packages/cli`, `packages/web`, `packages/im`, and `packages/desktop` are thin shells; dependencies point one way only (`cli` / `web` / `im` / `desktop` → `harness` → lower packages), enforced by `.dependency-cruiser.cjs`.
 
 ## Monorepo layout (`packages/`)
 
@@ -20,8 +20,9 @@
 | `tools` | Pluggable built-in tools (`@iki/tools/shell`: OS-split `bash`/`pwsh` + durable background `job` tool, configured via `[tools.shell]`) |
 | `harness` | Composition root: `thread_session`, `turn_prep`, `agent/turn`, `workspaces`, `mcp`, `runtimes`, `config`, host tool wiring |
 | `im` | Outer IM gateway shell (`PlatformProvider` registry, identity `/pair`, Default-Deny policy, access gate, Feishu/Lark adapter, configured via `[im]`) |
-| `cli` | Fullscreen `pi-tui` (`TuiAltScreen`) interactive REPL, `iki connect` / `iki gateway`, & `--print` / `--json` CLI |
-| `desktop` | Thin Electron + Vue shell (main/preload/renderer) |
+| `web` | Local/LAN HTTP RPC + SSE event stream + static SPA host for the browser workbench (`iki web`), reusing the desktop renderer bundle |
+| `cli` | Fullscreen `pi-tui` (`TuiAltScreen`) interactive REPL, `iki web`, `iki connect` / `iki gateway`, & `--print` / `--json` CLI |
+| `desktop` | Thin Electron + Vue shell (main/preload/renderer; renderer bundle is also served by `@iki/web`) |
 
 Every package has its own `README.md` documenting boundaries and entry points.
 
@@ -30,8 +31,8 @@ Every package has its own `README.md` documenting boundaries and entry points.
 1. Read before writing; keep changes minimal, reversible, and free of speculative abstraction.
 2. Completion gate: `pnpm run ci:quality` (`eslint`, `tsc`, `vue-tsc`, `depcruise`, `knip --production`) + unit tests (`pnpm exec vitest run packages/*/tests`).
 3. Cross-layer E2E verification:
-   - Faux (keyless, deterministic): `pnpm run test:e2e:cli:faux` (CLI multi-turn, KV-cache prefix stability, `/jobs`, `/compact`, REPL), `pnpm run test:e2e:desktop:faux` (Electron Settings UI, `models.toml`, streaming chat, multi-turn history, restart recovery), and `pnpm run test:e2e:gateway:faux` (IM Gateway WS + Card 2.0 + multi-turn + group buffer). `pnpm run test:e2e` runs CLI + Desktop.
-   - Live (real LLM API, self-skips if local gateway unreachable): `pnpm run test:e2e:cli:live`, `pnpm run test:e2e:desktop:live`, and `pnpm run test:e2e:gateway:live` (`pnpm run test:e2e:live` runs CLI + Desktop). Desktop UI debugging: `pnpm run app:debug` + `pnpm run cdp`.
+   - Faux (keyless, deterministic): `pnpm run test:e2e:cli:faux` (CLI multi-turn, KV-cache prefix stability, `/jobs`, `/compact`, REPL), `pnpm run test:e2e:web:faux` (Web Workbench HTTP/SSE, auth cookie, streaming chat), `pnpm run test:e2e:parity:faux` (CLI ↔ Web shared-store live sync & cross-process leases), `pnpm run test:e2e:desktop:faux` (Electron Settings UI, `models.toml`, streaming chat, multi-turn history, restart recovery), and `pnpm run test:e2e:gateway:faux` (IM Gateway WS + Card 2.0 + multi-turn + group buffer). `pnpm run test:e2e` runs CLI + Web + Parity + Desktop.
+   - Live (real LLM API, self-skips if local gateway unreachable): `pnpm run test:e2e:cli:live`, `pnpm run test:e2e:parity:live`, `pnpm run test:e2e:desktop:live`, and `pnpm run test:e2e:gateway:live` (`pnpm run test:e2e:live` runs CLI + Parity + Desktop). Desktop UI debugging: `pnpm run app:debug` + `pnpm run cdp`.
 4. Non-negotiables: no `pnpm-lock.yaml` or `.github` edits without explicit request; no native/OTel/Langfuse deps in the Vite main chunk; never import `@iki/tools` or `packages/harness/src/tools` from desktop renderer code.
 5. Release tags trigger the macOS build (`release-build.yml`) and must match root `package.json` version. Before pushing a tag, package locally (`pnpm run package`) and launch `packages/desktop/out/iki-darwin-<arch>/iki.app/Contents/MacOS/iki` from a terminal to watch stderr.
 6. Reviews & GitHub templates: before creating or updating an Issue or PR, read and follow `.github/ISSUE_TEMPLATE/` (`bug_report.md`, `feature_request.md`) or `.github/pull_request_template.md`, and keep PR titles Conventional Commits compliant (`.github/workflows/semantic-pr-title.yml`). Run the PR review protocol (`packages/harness/HARNESS_REVIEW.md`, `node scripts/pr_review_brief.mjs`) and resolve every blocking finding before merging.
@@ -55,7 +56,7 @@ Read [packages/harness/README.md](packages/harness/README.md) and [packages/harn
 | Change LLM adapter / caching / providers | `packages/llm-pi-ai/src/factory.ts`, `pi_adapter.ts` |
 | Change UI ↔ ModelMessage replay | `packages/llm/src/message/ui_to_model.ts`, `ui_messages.ts`, `model_history.ts` |
 | Change CLI TUI / slash commands / tool cards | `packages/cli/src/interactive.ts`, `turn_view.ts`, `tool_render.ts`, `commands.ts` |
-| Change tool approval policy / desktop UX | `packages/core/src/utils/action_risk.ts`, `packages/harness/src/agent/harness/tool_resolver.ts`, `packages/desktop/src/renderer/modules/chat/tool_approval_controller.ts` |
+| Change tool execution / future approval policy | `packages/harness/src/agent/turn/tool_executor.ts`, `packages/harness/src/agent/harness/tool_resolver.ts` *(interactive approval gating is currently unimplemented/deferred; tools execute unconditionally)* |
 | Add / modify Desktop IPC channel | `packages/desktop/src/preload/index.ts` + `packages/desktop/src/main/ipc/` + `packages/desktop/src/shared/electron_api.ts` |
 | Inspect module contract surface | `pnpm run arch:context <module-id>` (`scripts/module_registry.json`) |
 | Package Desktop / cut a release | `packages/desktop/forge.config.ts`, `packages/desktop/src/build/runtime_packaging.ts` |

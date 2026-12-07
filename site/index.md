@@ -1,6 +1,6 @@
 ---
 layout: page
-title: iKi — Open-Source AI Agent Harness
+title: iKi — Local-First TypeScript AI Agent Harness
 ---
 
 <LandingPage locale="en" />

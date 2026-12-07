@@ -2,135 +2,317 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 /*
- * iKi Design Tokens — derived from packages/theme/src/builtins.ts (celadon-slate hue ~205°)
- * and .impeccable.md ("restrained, experimental, trustworthy").
- * Uses OKLCH exclusively; neutrals carry subtle brand-hue tinting; zero pure #000/#fff.
+ * iKi Docs Site Design System
+ * Exact 1:1 token alignment with iKi GUI Base46 palettes:
+ *   - packages/theme/src/builtins.ts (iKi Default Dark & Light)
+ *   - packages/desktop/src/renderer/assets/styles/variables.css
+ *   - .impeccable.md ("focused desktop tool, restrained, trustworthy")
  */
+
+/* ── Light Mode: Paper-and-Ink + Deep Mineral Slate-Teal ────────────────── */
 :root {
-  --font-display: "Bricolage Grotesque", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: "Atkinson Hyperlegible Next", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color-scheme: light;
 
-  /* 60% surfaces (celadon-tinted paper) */
-  --bg: oklch(0.976 0.005 208);
-  --bg-subtle: oklch(0.952 0.007 208);
-  --bg-elevated: oklch(0.992 0.003 208);
-  --bg-hover: oklch(0.934 0.010 208);
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
-  /* 30% text & hairline rules */
-  --fg: oklch(0.215 0.014 222);
-  --fg-muted: oklch(0.455 0.014 218);
-  --fg-faint: oklch(0.585 0.012 214);
-  --border: oklch(0.875 0.010 208);
-  --border-strong: oklch(0.785 0.014 208);
+  /* Surfaces */
+  --bg: #ffffff;
+  --bg-alt: #f9fafb;
+  --bg-soft: #f5f6f7;
+  --bg-subtle: #f5f6f7;
+  --bg-elevated: #ffffff;
+  --bg-elevated-hover: #ebeef2;
+  --bg-hover: rgba(15, 17, 21, 0.05);
+  --bg-active: rgba(15, 17, 21, 0.09);
 
-  /* 10% brand accent (iKi muted celadon-teal) */
-  --accent: oklch(0.515 0.072 204);
-  --accent-strong: oklch(0.435 0.076 204);
-  --accent-soft: oklch(0.925 0.022 204);
-  --accent-ink: oklch(0.985 0.004 204);
+  /* Ink */
+  --fg: #0f1115;
+  --fg-muted: #61666b;
+  --fg-faint: #81858c;
+
+  /* Hairline dividers */
+  --border-subtle: rgba(15, 17, 21, 0.08);
+  --border: rgba(15, 17, 21, 0.12);
+  --border-strong: rgba(15, 17, 21, 0.18);
+
+  /* Brand Accent (iKi Deep Mineral Slate-Teal) */
+  --accent: #477d87;
+  --accent-hover: #386972;
+  --accent-strong: #386972;
+  --accent-light: #5a949e;
+  --accent-soft: rgba(71, 125, 135, 0.12);
+  --accent-border: rgba(71, 125, 135, 0.28);
+  --accent-ink: #ffffff;
+
+  /* Inverted primary button (mirrors GUI --theme-btn-primary-*) */
+  --btn-primary-bg: #0f1115;
+  --btn-primary-hover: #303338;
+  --btn-primary-fg: #ffffff;
 
   /* Semantic signals */
-  --ok: oklch(0.48 0.115 156);
-  --ok-soft: oklch(0.935 0.032 156);
-  --warn: oklch(0.55 0.125 68);
-  --warn-soft: oklch(0.945 0.035 72);
-  --danger: oklch(0.54 0.145 24);
-  --danger-soft: oklch(0.945 0.032 24);
+  --ok: #1d9a4c;
+  --ok-soft: rgba(34, 197, 94, 0.11);
+  --warn: #b45309;
+  --warn-soft: rgba(217, 119, 6, 0.10);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.10);
 
-  /* Harmonized light-mode terminal surface */
-  --term-bg: oklch(0.986 0.004 208);
-  --term-surface: oklch(0.948 0.007 208);
-  --term-card: oklch(0.962 0.006 208);
-  --term-user-bg: oklch(0.930 0.014 205);
-  --term-border: oklch(0.855 0.011 208);
-  --term-fg: oklch(0.220 0.014 224);
-  --term-muted: oklch(0.475 0.014 218);
-  --term-accent: oklch(0.465 0.078 204);
-  --term-ok: oklch(0.455 0.115 156);
-  --term-warn: oklch(0.545 0.125 68);
+  /* Code blocks */
+  --code-bg: #f9fafb;
+  --code-header: #f5f6f7;
 
-  /* VitePress theme token mapping */
+  /* Scrollbars */
+  --scrollbar-thumb: rgba(15, 17, 21, 0.16);
+  --scrollbar-thumb-hover: rgba(15, 17, 21, 0.28);
+
+  /* Interactive workbench preview (mirrors GUI light surfaces) */
+  --term-bg: #ffffff;
+  --term-surface: #f5f6f7;
+  --term-card: #f9fafb;
+  --term-user-bg: #f0f5f5;
+  --term-border: rgba(15, 17, 21, 0.12);
+  --term-border-subtle: rgba(15, 17, 21, 0.08);
+  --term-fg: #0f1115;
+  --term-muted: #61666b;
+  --term-faint: #81858c;
+  --term-accent: #477d87;
+  --term-ok: #1d9a4c;
+  --term-warn: #b45309;
+
+  /* ── VitePress Theme Token Mapping (eliminates default indigo/purple) ─── */
   --vp-font-family-base: var(--font-body);
   --vp-font-family-mono: var(--font-mono);
 
   --vp-c-bg: var(--bg);
-  --vp-c-bg-alt: var(--bg-subtle);
+  --vp-c-bg-alt: var(--bg-alt);
   --vp-c-bg-elv: var(--bg-elevated);
-  --vp-c-bg-soft: var(--bg-subtle);
+  --vp-c-bg-soft: var(--bg-soft);
 
   --vp-c-text-1: var(--fg);
   --vp-c-text-2: var(--fg-muted);
   --vp-c-text-3: var(--fg-faint);
 
   --vp-c-border: var(--border);
-  --vp-c-divider: var(--border);
-  --vp-c-gutter: var(--border);
+  --vp-c-divider: var(--border-subtle);
+  --vp-c-gutter: var(--border-subtle);
+
+  --vp-c-default-1: #0f1115;
+  --vp-c-default-2: #61666b;
+  --vp-c-default-3: #81858c;
+  --vp-c-default-soft: var(--bg-soft);
 
   --vp-c-brand-1: var(--accent);
-  --vp-c-brand-2: var(--accent-strong);
+  --vp-c-brand-2: var(--accent-hover);
   --vp-c-brand-3: var(--accent);
   --vp-c-brand-soft: var(--accent-soft);
 
+  /* Override VitePress internal indigo palette so zero purple/indigo leaks */
+  --vp-c-indigo-1: var(--accent);
+  --vp-c-indigo-2: var(--accent-hover);
+  --vp-c-indigo-3: var(--accent);
+  --vp-c-indigo-soft: var(--accent-soft);
+
   --vp-c-tip-1: var(--accent);
-  --vp-c-tip-2: var(--accent-strong);
+  --vp-c-tip-2: var(--accent-hover);
   --vp-c-tip-3: var(--accent);
   --vp-c-tip-soft: var(--accent-soft);
 
-  --vp-code-bg: var(--bg-subtle);
+  --vp-c-note-1: var(--accent);
+  --vp-c-note-2: var(--accent-hover);
+  --vp-c-note-3: var(--accent);
+  --vp-c-note-soft: var(--accent-soft);
+
+  --vp-c-important-1: var(--accent);
+  --vp-c-important-2: var(--accent-hover);
+  --vp-c-important-3: var(--accent);
+  --vp-c-important-soft: var(--accent-soft);
+
+  --vp-c-warning-1: var(--warn);
+  --vp-c-warning-2: var(--warn);
+  --vp-c-warning-3: var(--warn);
+  --vp-c-warning-soft: var(--warn-soft);
+
+  --vp-c-danger-1: var(--danger);
+  --vp-c-danger-2: var(--danger);
+  --vp-c-danger-3: var(--danger);
+  --vp-c-danger-soft: var(--danger-soft);
+
+  /* Buttons */
+  --vp-button-brand-border: transparent;
+  --vp-button-brand-text: var(--accent-ink);
+  --vp-button-brand-bg: var(--accent);
+  --vp-button-brand-hover-border: transparent;
+  --vp-button-brand-hover-text: var(--accent-ink);
+  --vp-button-brand-hover-bg: var(--accent-hover);
+  --vp-button-brand-active-border: transparent;
+  --vp-button-brand-active-text: var(--accent-ink);
+  --vp-button-brand-active-bg: var(--accent-hover);
+
+  --vp-button-alt-border: var(--border-strong);
+  --vp-button-alt-text: var(--fg);
+  --vp-button-alt-bg: var(--bg);
+  --vp-button-alt-hover-border: var(--border-strong);
+  --vp-button-alt-hover-text: var(--fg);
+  --vp-button-alt-hover-bg: var(--bg-soft);
+
+  /* Zero hero glow blobs or gradient text */
+  --vp-home-hero-name-color: var(--fg);
+  --vp-home-hero-name-background: none;
+  --vp-home-hero-image-background-image: none;
+  --vp-home-hero-image-filter: none;
+
+  /* Chrome */
+  --vp-nav-bg-color: var(--bg);
+  --vp-sidebar-bg-color: var(--bg-alt);
+  --vp-local-nav-bg-color: var(--bg);
+
+  /* Code tokens */
+  --vp-code-bg: var(--bg-soft);
   --vp-code-color: var(--fg);
-  --vp-code-block-bg: var(--bg-subtle);
-  --vp-code-tab-bg: var(--bg-elevated);
-  --vp-code-tab-divider: var(--border);
-  --vp-code-tab-text-color: var(--fg-muted);
+  --vp-code-link-color: var(--accent);
+  --vp-code-link-hover-color: var(--accent-hover);
+  --vp-code-block-bg: var(--code-bg);
+  --vp-code-tab-bg: var(--code-header);
+  --vp-code-tab-divider: var(--border-subtle);
+  --vp-code-tab-text-color: var(--fg-faint);
   --vp-code-tab-hover-text-color: var(--fg);
   --vp-code-tab-active-text-color: var(--fg);
   --vp-code-tab-active-bar-color: var(--accent);
-  --vp-code-copy-code-bg: var(--bg-elevated);
+  --vp-code-copy-code-bg: transparent;
   --vp-code-copy-code-hover-bg: var(--bg-hover);
-  --vp-code-copy-code-border-color: var(--border);
-  --vp-code-copy-code-hover-border-color: var(--border-strong);
+  --vp-code-copy-code-border-color: transparent;
+  --vp-code-copy-code-hover-border-color: var(--border-subtle);
   --vp-code-copy-code-active-text: var(--ok);
   --vp-code-lang-color: var(--fg-faint);
+
+  /* Local search */
+  --vp-local-search-bg: var(--bg);
+  --vp-local-search-result-bg: var(--bg-soft);
+  --vp-local-search-result-border: var(--border-subtle);
+  --vp-local-search-result-selected-bg: var(--accent-soft);
+  --vp-local-search-result-selected-border: var(--accent-border);
+  --vp-local-search-highlight-bg: var(--accent-soft);
+  --vp-local-search-highlight-text: var(--accent);
 }
 
+/* ── Dark Mode: Carbon Dark + Mineral Slate-Teal ────────────────────────── */
 .dark {
-  --bg: oklch(0.205 0.012 235);
-  --bg-subtle: oklch(0.235 0.013 235);
-  --bg-elevated: oklch(0.258 0.013 235);
-  --bg-hover: oklch(0.295 0.015 232);
+  color-scheme: dark;
 
-  --fg: oklch(0.935 0.007 210);
-  --fg-muted: oklch(0.725 0.012 214);
-  --fg-faint: oklch(0.585 0.012 218);
-  --border: oklch(0.335 0.014 230);
-  --border-strong: oklch(0.425 0.016 226);
+  /* Surfaces */
+  --bg: #151517;
+  --bg-alt: #1b1b1c;
+  --bg-soft: #232324;
+  --bg-subtle: #232324;
+  --bg-elevated: #232324;
+  --bg-elevated-hover: #2c2c2e;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.10);
 
-  --accent: oklch(0.72 0.074 202);
-  --accent-strong: oklch(0.78 0.072 200);
-  --accent-soft: oklch(0.295 0.032 210);
-  --accent-ink: oklch(0.18 0.014 232);
+  /* Ink */
+  --fg: #f9fafb;
+  --fg-muted: #cfd3d6;
+  --fg-faint: #8f959e;
 
-  --ok: oklch(0.73 0.115 158);
-  --ok-soft: oklch(0.285 0.042 158);
-  --warn: oklch(0.78 0.115 76);
-  --warn-soft: oklch(0.295 0.042 74);
-  --danger: oklch(0.70 0.135 24);
-  --danger-soft: oklch(0.295 0.045 24);
+  /* Hairline dividers */
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.18);
 
-  /* Harmonized dark-mode terminal surface */
-  --term-bg: oklch(0.172 0.011 236);
-  --term-surface: oklch(0.212 0.013 236);
-  --term-card: oklch(0.200 0.012 236);
-  --term-user-bg: oklch(0.245 0.018 222);
-  --term-border: oklch(0.300 0.014 232);
-  --term-fg: oklch(0.930 0.007 210);
-  --term-muted: oklch(0.690 0.012 215);
-  --term-accent: oklch(0.750 0.078 202);
-  --term-ok: oklch(0.750 0.115 158);
-  --term-warn: oklch(0.800 0.115 76);
+  /* Brand Accent (iKi Mineral Slate-Teal) */
+  --accent: #6eb2bc;
+  --accent-hover: #82c3cc;
+  --accent-strong: #82c3cc;
+  --accent-pressed: #5a9ea8;
+  --accent-soft: rgba(110, 178, 188, 0.14);
+  --accent-border: rgba(110, 178, 188, 0.32);
+  --accent-ink: #0f1115;
 
-  --vp-code-block-bg: var(--term-bg);
+  /* Inverted primary button */
+  --btn-primary-bg: #f9fafb;
+  --btn-primary-hover: #d9dadb;
+  --btn-primary-fg: #151517;
+
+  /* Semantic signals */
+  --ok: #4acf7b;
+  --ok-soft: rgba(34, 197, 94, 0.14);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --danger: #f25a5a;
+  --danger-soft: rgba(242, 90, 90, 0.14);
+
+  /* Code blocks */
+  --code-bg: #1b1b1c;
+  --code-header: #232324;
+
+  /* Scrollbars */
+  --scrollbar-thumb: rgba(249, 250, 251, 0.16);
+  --scrollbar-thumb-hover: rgba(249, 250, 251, 0.28);
+
+  /* Interactive workbench preview (mirrors GUI dark surfaces) */
+  --term-bg: #1b1b1c;
+  --term-surface: #232324;
+  --term-card: #151517;
+  --term-user-bg: #2c2c2e;
+  --term-border: rgba(255, 255, 255, 0.12);
+  --term-border-subtle: rgba(255, 255, 255, 0.08);
+  --term-fg: #f9fafb;
+  --term-muted: #cfd3d6;
+  --term-faint: #8f959e;
+  --term-accent: #6eb2bc;
+  --term-ok: #4acf7b;
+  --term-warn: #f59e0b;
+
+  /* Dark VitePress neutral defaults */
+  --vp-c-default-1: #f9fafb;
+  --vp-c-default-2: #cfd3d6;
+  --vp-c-default-3: #8f959e;
+  --vp-c-default-soft: var(--bg-soft);
+}
+
+/* ── Global Baseline & Quiet 6px Scrollbars ─────────────────────────────── */
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 h1,
@@ -139,7 +321,7 @@ h3,
 h4,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.025em;
+  letter-spacing: -0.024em;
 }
 
 code,
@@ -150,22 +332,434 @@ kbd,
   font-feature-settings: "tnum" 1;
 }
 
-/* Crisp hairline border around VitePress code blocks in both themes */
+/* ── Top Navigation Bar (Crisp Hairline Chrome) ─────────────────────────── */
+.VPNavBar {
+  border-bottom: 1px solid var(--border-subtle) !important;
+  background-color: var(--bg) !important;
+}
+
+.VPNavBar.has-sidebar .content-body {
+  background-color: var(--bg) !important;
+}
+
+.VPNavBar.has-sidebar .title,
+.VPNavBarTitle.has-sidebar .title {
+  background-color: var(--bg-alt) !important;
+  border-bottom: 0 !important;
+}
+
+.VPNavBar .divider,
+.VPNavBar .divider-line {
+  display: none !important;
+}
+
+.VPNavBarTitle .title {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.VPNavBarMenuLink {
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+
+/* Search button pill matching GUI input controls */
+.DocSearch-Button {
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  background-color: var(--bg-soft) !important;
+  height: 34px !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease !important;
+}
+
+.DocSearch-Button:hover {
+  border-color: var(--border-strong) !important;
+  background-color: var(--bg-elevated-hover) !important;
+}
+
+/* ── Sidebar Navigation (GUI Active Pill Washes) ────────────────────────── */
+.VPSidebar {
+  background-color: var(--bg-alt) !important;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.VPSidebar .group {
+  border-top: 1px solid var(--border-subtle) !important;
+}
+
+.VPSidebar .group:first-child {
+  border-top: 0 !important;
+}
+
+.VPSidebarItem.level-0 > .item > .text {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint) !important;
+  padding-top: 4px;
+  padding-bottom: 6px;
+}
+
+.VPSidebarItem.is-link > .item > .link {
+  border-radius: 8px;
+  padding: 5px 10px;
+  margin: 1px -10px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.VPSidebarItem.is-link > .item > .link:hover {
+  background-color: var(--bg-hover);
+}
+
+.VPSidebarItem.is-link > .item > .link > .text {
+  font-size: 13.5px;
+  font-weight: 450;
+  color: var(--fg-muted);
+  padding: 0;
+}
+
+.VPSidebarItem.is-link > .item > .link:hover > .text {
+  color: var(--fg);
+}
+
+.VPSidebarItem.is-link.is-active > .item > .link {
+  background-color: var(--accent-soft);
+}
+
+.VPSidebarItem.is-link.is-active > .item > .link > .text {
+  color: var(--accent) !important;
+  font-weight: 500;
+}
+
+/* Right page outline */
+.VPDocAsideOutline .content {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.VPDocAsideOutline .outline-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-faint);
+}
+
+.VPDocAsideOutline .outline-marker {
+  background-color: var(--accent);
+}
+
+/* ── Doc Prose Typography ───────────────────────────────────────────────── */
+.vp-doc h1 {
+  font-weight: 600;
+  letter-spacing: -0.028em;
+}
+
+.vp-doc h2 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.vp-doc h3,
+.vp-doc h4 {
+  font-weight: 600;
+}
+
+.vp-doc a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.vp-doc a:hover {
+  color: var(--accent-hover);
+  border-bottom-color: currentColor;
+}
+
+.vp-doc a.header-anchor {
+  border-bottom: 0;
+}
+
+.vp-doc blockquote {
+  border-left: 2px solid var(--border-strong);
+  background: transparent;
+  color: var(--fg-muted);
+  padding-left: 16px;
+}
+
+.vp-doc hr {
+  border-top: 1px solid var(--border-subtle);
+}
+
+/* Inline code (mirrors GUI chat_message_parts.css) */
+.vp-doc :not(pre) > code {
+  background-color: var(--bg-soft);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 1.5px 5px;
+  font-size: 0.86em;
+  color: var(--fg);
+}
+
+.vp-doc a > code {
+  color: var(--accent);
+}
+
+/* ── Horizontal-Rule-Only Tables (DSH / iKi GUI Style) ──────────────────── */
+.vp-doc table {
+  display: table;
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 768px) {
+  .vp-doc table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+.vp-doc tr {
+  background-color: transparent !important;
+  border-top: 0;
+}
+
+.vp-doc th,
+.vp-doc td {
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 14px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.vp-doc th:first-child,
+.vp-doc td:first-child {
+  padding-left: 0;
+}
+
+.vp-doc th:last-child,
+.vp-doc td:last-child {
+  padding-right: 0;
+}
+
+.vp-doc th {
+  background-color: transparent;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+  font-weight: 500;
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+}
+
+.vp-doc td {
+  color: var(--fg-muted);
+}
+
+.vp-doc tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ── Code Blocks & Code Groups (GUI .md-code-block / .md-code-header) ───── */
 .vp-doc div[class*="language-"] {
+  position: relative;
   border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--code-bg) !important;
+  overflow: hidden;
+  margin: 16px 0;
+  padding-top: 34px;
 }
 
-/* Subtle dot-grid drafting paper background for hero band */
-.drafting-surface {
-  background-image: radial-gradient(color-mix(in oklch, var(--border-strong) 45%, transparent) 1px, transparent 1px);
-  background-size: 24px 24px;
+.vp-doc div[class*="language-"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  background-color: var(--code-header);
+  border-bottom: 1px solid var(--border-subtle);
+  pointer-events: none;
 }
 
-/* Staggered entrance animation (transform + opacity only, ease-out-quart) */
+.vp-doc div[class*="language-"] > span.lang {
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: auto;
+  z-index: 2;
+  height: 34px;
+  line-height: 34px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-faint);
+  opacity: 1 !important;
+  text-transform: lowercase;
+}
+
+.vp-doc div[class*="language-"] > button.copy {
+  top: 4px;
+  right: 8px;
+  z-index: 3;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background-color: transparent;
+  background-size: 15px;
+  opacity: 0.65;
+  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.vp-doc div[class*="language-"] > button.copy:hover,
+.vp-doc div[class*="language-"] > button.copy.copied {
+  opacity: 1;
+  background-color: var(--bg-hover);
+  border-color: var(--border-subtle);
+}
+
+.vp-doc div[class*="language-"] > button.copy.copied::before,
+.vp-doc div[class*="language-"] > button.copy:hover.copied::before {
+  height: 26px;
+  line-height: 24px;
+  top: -1px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px 0 0 6px;
+  background-color: var(--bg-elevated);
+  color: var(--ok);
+}
+
+.vp-doc [class*="language-"] pre {
+  padding: 14px 0;
+  background-color: transparent !important;
+}
+
+.vp-doc [class*="language-"] code {
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+/* Code groups share one unified card + tab header bar */
+.vp-doc .vp-code-group {
+  margin: 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: var(--code-bg);
+}
+
+.vp-doc .vp-code-group .tabs {
+  margin: 0;
+  padding: 0 10px;
+  background-color: var(--code-header);
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.vp-doc .vp-code-group .tabs label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 36px;
+  padding: 0 10px;
+  color: var(--fg-faint);
+}
+
+.vp-doc .vp-code-group .tabs input:checked + label {
+  color: var(--fg);
+}
+
+.vp-doc .vp-code-group .tabs input:checked + label::after {
+  background-color: var(--accent);
+  height: 2px;
+}
+
+.vp-doc .vp-code-group .blocks div[class*="language-"] {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding-top: 0;
+}
+
+.vp-doc .vp-code-group .blocks div[class*="language-"]::before,
+.vp-doc .vp-code-group .blocks div[class*="language-"] > span.lang {
+  display: none;
+}
+
+.vp-doc .vp-code-group .blocks div[class*="language-"] > button.copy {
+  top: 8px;
+  right: 10px;
+}
+
+/* ── Custom Callout Blocks (Restrained Hairline Cards) ──────────────────── */
+.vp-doc .custom-block {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.vp-doc .custom-block.tip,
+.vp-doc .custom-block.info {
+  border-color: var(--accent-border);
+  background-color: var(--accent-soft);
+}
+
+.vp-doc .custom-block.warning {
+  border-color: color-mix(in srgb, var(--warn) 32%, transparent);
+  background-color: var(--warn-soft);
+}
+
+.vp-doc .custom-block.danger {
+  border-color: color-mix(in srgb, var(--danger) 32%, transparent);
+  background-color: var(--danger-soft);
+}
+
+.vp-doc .custom-block .custom-block-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* ── Doc Footer & Prev/Next Pager Cards ─────────────────────────────────── */
+.VPDocFooter .prev-next {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.VPDocFooter .pager-link {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--bg-soft);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.VPDocFooter .pager-link:hover {
+  border-color: var(--accent);
+  background-color: var(--bg-elevated);
+}
+
+.VPFooter {
+  border-top: 1px solid var(--border-subtle) !important;
+  background-color: var(--bg) !important;
+}
+
+/* ── Subtle Entrance Motion (Reduced-Motion Safe) ───────────────────────── */
 @keyframes riseIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -174,26 +768,16 @@ kbd,
 }
 
 .reveal {
-  animation: riseIn 480ms cubic-bezier(0.25, 1, 0.5, 1) both;
+  animation: riseIn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .reveal-delay-1 {
-  animation-delay: 70ms;
-}
-
-.reveal-delay-2 {
-  animation-delay: 140ms;
-}
-
-.reveal-delay-3 {
-  animation-delay: 210ms;
+  animation-delay: 60ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal,
-  .reveal-delay-1,
-  .reveal-delay-2,
-  .reveal-delay-3 {
+  .reveal-delay-1 {
     animation: none;
   }
 }

@@ -9,7 +9,7 @@ iKi is organized as a layered TypeScript monorepo.
 
 ## Package Layout {#layout}
 
-All core logic lives in pure Node/TypeScript packages (`packages/core` up to `packages/harness`). `packages/cli`, `packages/desktop`, and `packages/im` (the IM gateway shell) sit on top of `@iki/harness` as thin shells.
+All core logic lives in pure Node/TypeScript packages (`packages/core` up to `packages/harness`). `packages/cli`, `packages/web`, `packages/im`, and `packages/desktop` sit on top of `@iki/harness` as thin shells—15 packages in total.
 
 Dependencies only point downward—shells depend on `harness`, `harness` depends on lower runtime/storage packages, and nothing loops back up. This is checked automatically on every run with `.dependency-cruiser.cjs`.
 
@@ -32,10 +32,14 @@ pnpm exec vitest run packages/*/tests
 
 # Deterministic end-to-end tests (no API key required)
 pnpm run test:e2e:cli:faux
+pnpm run test:e2e:web:faux
+pnpm run test:e2e:parity:faux
 pnpm run test:e2e:gateway:faux
-pnpm run test:e2e
+pnpm run test:e2e:desktop:faux
+pnpm run test:e2e           # runs cli + web + parity + desktop faux suites
 
-# Build the standalone npm CLI package (@irorange27/iki)
+# Build the Web workbench client & standalone npm package (@irorange27/iki)
+pnpm run web:build
 pnpm run cli:pack
 
 # Run or build this documentation site

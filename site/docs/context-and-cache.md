@@ -5,7 +5,7 @@ description: How iKi structures prompts and conversation history so provider pro
 
 # Context & Prompt Caching
 
-Long coding sessions get slow and expensive fast when every turn invalidates the provider's prompt cache. Most cache misses happen for avoidable reasons: putting current timestamps in the system prompt, mutating the tool list mid-session, or rewriting earlier messages.
+Long agent sessions get slow and expensive fast when every turn invalidates the provider's prompt cache. Most cache misses happen for avoidable reasons: putting current timestamps in the system prompt, mutating the tool list mid-session, or rewriting earlier messages.
 
 iKi avoids those traps by keeping the front of every request as stable as possible.
 

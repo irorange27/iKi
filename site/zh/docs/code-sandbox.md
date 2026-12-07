@@ -1,13 +1,17 @@
 ---
-title: TypeScript 代码沙箱（PTC）
-description: 使用 Node 24 隔离沙箱在单轮内编排内置工具与外部 MCP 服务，支持并发调用与本地过滤。
+title: 程序化工具调用（PTC）
+description: 在 Node 24 进程内运行简短 TypeScript 代码，单轮并发编排内置工具与 MCP 服务并本地过滤大结果。
 ---
 
-# TypeScript 代码沙箱（PTC）
+# 程序化工具调用（PTC）
 
-`ptc`（Programmatic Tool Calling）是 iKi 的内置工具，允许模型在隔离的 Node 24 环境中执行简短的 TypeScript 或 JavaScript 代码片段。
+`ptc`（Programmatic Tool Calling）是 iKi 的内置工具，允许模型在 Node 24 进程内执行简短的 TypeScript 或 JavaScript 代码片段。
 
-与负责外部系统接入的 [MCP](/zh/docs/mcp) 不同，`ptc` 本身是一个本地代码执行环境：它既可以编排内置工具（如 `tools.bash`），也可以在启用代码模式时以 TypeScript API 形式调用任意已连接的 MCP 服务（`mcp.<server>.<tool>`）。
+与负责外部系统接入的 [MCP](/zh/docs/mcp) 不同，`ptc` 是一个用于工具编排的脚本运行器：它既可以调用允许的内置工具（如 `tools.bash`/`tools.pwsh`），也可以在代码模式下以 TypeScript API 调用任意已连接的 MCP 服务（`mcp.<server>.<tool>`）。
+
+::: warning 非安全沙箱说明
+`ptc` 运行在 `node:vm` 上下文中，Node.js 官方明确指出 `node:vm` **不是安全边界**；此外 `ptc` 可调用允许的内置工具（含以当前用户权限执行的 `tools.bash`/`tools.pwsh`）。请仅将 `ptc` 视为工具并发编排与本地过滤的便捷层，**不要**用于隔离不可信代码，并仅在受信任的本地工作区中使用 iKi。
+:::
 
 ## 适用场景 {#why}
 
@@ -38,7 +42,7 @@ return {
 };
 ```
 
-## 沙箱内置 API {#globals}
+## 内置全局对象 {#globals}
 
 脚本执行时可直接访问以下全局对象：
 
@@ -50,11 +54,13 @@ return {
 | `tools.list()` / `tools.<name>(args)` | 调用内置工具（例如 `await tools.bash({ command: 'git status -s' })`） |
 | `workspace`、`console`、`sleep(ms)` | 当前工作区路径、日志采集与异步延时 |
 
-## 隔离与安全限制 {#guardrails}
+## 运行时上限约束 {#guardrails}
 
-- **隔离的 `node:vm` 上下文**：借助 Node 24 原生 TypeScript 类型擦除执行代码，不暴露 `process`、`fs`、`require`，并禁用 `eval` 与 `new Function`。
-- **禁止递归调用**：沙箱内不可再次调用 `ptc`。
-- **资源上限约束**：执行超时时间、单次脚本最大工具调用次数及输出字节数均受上限控制。
+以下约束用于防止脚本失控或意外递归，但**不提供**操作系统级安全隔离：
+
+- **精简的 `node:vm` 上下文**：借助 Node 24 原生 TypeScript 类型擦除执行代码，不直接注入 `process`、`fs`、`require`、`eval` 与 `new Function`（启用时仍可调用 `tools.bash`/`tools.pwsh`）。
+- **禁止递归调用**：`ptc` 内不可再次调用 `ptc`。
+- **资源上限约束**：脚本字节数、执行超时时间、单次最大工具调用次数、日志行数及序列化输出字节数均受上限控制。
 
 ## 配置项 {#settings}
 

@@ -4,15 +4,15 @@ Agent 原语与工具/步进抽象层；定义纯运行契约与基础工具注�
 
 ## 职责
 
-- **配置与结果类型**：`types.ts` 定义 `AgentConfig`、`AgentTool`、`AgentResult`、`AgentUsage`、`AgentTurnPerf` 与审批策略类型。
+- **配置与结果类型**：`types.ts` 定义 `AgentConfig`、`AgentTool`、`AgentHooks`、`AgentResult`、`AgentUsage`、`AgentTurnPerf` 与工具审批契约类型（注：运行时审批门控当前在 `@iki/harness` 中暂未启用）。
 - **执行步进事件**：`agent_step.ts` 定义 `AgentStep` 联合类型（文本/思考增量、工具启停、审批请求、step/turn 结束）。
 - **工具抽象**：`base_tool.ts` 提供 `BaseTool` 基类与全局 `defaultToolRegistry`；`json_schema.ts` 负责 zod schema 转 JSON Schema。
 - **统一出口**：[src/index.ts](src/index.ts) 重导出核心类型与工具注册原语。
 
 ## 边界
 
-- 只依赖 `@iki/core`；不认识 LLM adapter（`@iki/llm-pi-ai`）、会话日志（`@iki/session`）或业务编排（`@iki/harness`）。
-- `@iki/agent-loop` 与 `@iki/harness` 依赖本包，依赖方向严格单向。
+- 只依赖 `@iki/core`（由 `.dependency-cruiser.cjs` 的 `agent-contracts-are-clean` 门禁检查）；不认识 LLM adapter（`@iki/llm-pi-ai`）、会话日志（`@iki/session`）或业务编排（`@iki/harness`）。
+- `@iki/tools`、`@iki/agent-loop` 与 `@iki/harness` 依赖本包，依赖方向严格单向。
 
 ## 主要入口
 
@@ -28,5 +28,5 @@ Agent 原语与工具/步进抽象层；定义纯运行契约与基础工具注�
 
 ```sh
 pnpm run ci:quality
-pnpm exec vitest run <path>
+pnpm exec vitest run packages/agent-loop/tests packages/tools/tests
 ```

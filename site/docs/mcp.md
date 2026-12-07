@@ -35,7 +35,7 @@ iKi defaults to **Code Mode** (`exposureMode = "code"`):
 
 - The top-level tool list sent to the model stays fixed (`bash`/`pwsh`, `job`, `ptc`).
 - When `zotero` connects, iKi sends a compact summary (~360 characters) once in the conversation rather than 29 KB of raw JSON Schema.
-- When the model needs exact parameter types for specific Zotero tools, it queries generated TypeScript declarations on demand (also inspectable interactively via `/mcp dts zotero`) and executes calls through the [TypeScript Code Sandbox](/docs/code-sandbox).
+- When the model needs exact parameter types for specific Zotero tools, it queries generated TypeScript declarations on demand (also inspectable interactively via `/mcp dts zotero`) and executes calls through [Programmatic Tool Calling (PTC)](/docs/code-sandbox).
 
 For example, `/mcp dts zotero zotero_search_items` produces:
 
@@ -59,7 +59,7 @@ With Zotero connected, a single request such as *"Find papers on KV-Cache in Zot
 
 ## Code Mode vs. Direct Mode {#modes}
 
-MCP integration and the code sandbox are separate concerns—if you prefer registering every MCP tool directly as a top-level model tool, switch modes at any time:
+MCP integration and the in-process PTC runner are separate concerns—if you prefer registering every MCP tool directly as a top-level model tool, switch modes at any time:
 
 ```bash
 /mcp mode direct   # expose MCP tools directly as top-level tools
@@ -72,9 +72,9 @@ Configure MCP defaults in `~/.iki/settings.toml`:
 
 ```toml
 [mcp]
-enabled = true
+enabled = true             # default: false
 exposureMode = "code"      # "code" (default) | "direct"
-connectOnStartup = true
+connectOnStartup = true    # default: false
 requestTimeoutMs = 20000
 maxConcurrentRequests = 4
 ```

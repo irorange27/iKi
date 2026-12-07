@@ -1,109 +1,85 @@
 # iKi
 
-A lightweight AI agent for the terminal and macOS. Bring your own model provider, connect MCP servers without bloating your context window, and split larger work across parallel `git worktree` agents.
+An early `0.1.x` local-first TypeScript AI agent harness sharing one `~/.iki/` session store across a terminal CLI/TUI, a local Web workbench, a macOS Desktop app, and a Feishu/Lark IM gateway. Built on `@earendil-works/pi-ai` for model providers and `@earendil-works/pi-tui` for the terminal interface.
 
-English | [简体中文](./README.zh-CN.md) | [Documentation](https://irorange27.github.io/iKi/)
+English | [简体中文](./README.zh-CN.md) | [Documentation](./site/docs/getting-started.md)
 
 [![npm](https://img.shields.io/npm/v/%40irorange27%2Fiki?color=cb3837&logo=npm)](https://www.npmjs.com/package/@irorange27/iki)
 [![Node.js 24+](https://img.shields.io/badge/Node.js-24%2B-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![License: AGPLv3](https://img.shields.io/badge/License-AGPLv3-blue.svg)](./LICENSE)
 
----
-
 ## Quick Start
 
-Requires **Node.js 24+**. The CLI ships as a single file with zero runtime dependencies (~1.7 MB tarball).
+Requires **Node.js 24+**. `@irorange27/iki` ships with zero runtime dependencies (~3 MB tarball bundling the CLI executable and the local Web workbench client).
 
 ```bash
-npm install -g @irorange27/iki
-iki
+npm install -g @irorange27/iki   # or run directly via: npx @irorange27/iki
+iki setup                        # interactive provider setup (saved to ~/.iki/models.toml)
 ```
 
-Or run directly without installing globally:
+Or export an existing API key (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`, `IKI_BASE_URL`, etc., across 40+ `pi-ai` providers) and launch any surface:
 
 ```bash
-npx @irorange27/iki
+iki                                          # interactive terminal TUI
+iki -c                                       # resume most recent thread
+iki -p "Summarize the last 10 commits" --json # headless one-shot run
+iki web                                      # local browser workbench (binds 127.0.0.1)
+iki connect feishu && iki gateway            # Feishu/Lark IM bot via QR setup + local gateway
 ```
 
-On first launch, iKi picks up standard provider keys from your environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`, `IKI_BASE_URL`, and 40+ other `@earendil-works/pi-ai` providers). To configure providers interactively, run:
+Prebuilt macOS Apple Silicon `.dmg` packages are published under [GitHub Releases](https://github.com/irorange27/iKi/releases/latest).
 
-```bash
-iki setup
-```
+## Engineering Choices
 
-### Everyday Usage
+- **One local `~/.iki/` store with cross-surface sync** — Conversations are stored as append-only JSONL logs (`~/.iki/sessions/<threadId>.jsonl`) with torn-tail recovery, cross-process atomic lease locks (`O_CREAT|O_EXCL`), and file-watch sync so CLI, Web, Desktop, and IM share live thread state without overwriting active turns.
+- **KV-cache prefix stability & `sessionId` affinity** — The system prompt (`@iki/system-prompt`) and top-level tool schema stay static across turns; per-turn workspace/skill/MCP deltas (`<system_reminder>`) and `<compacted-summary>` checkpoints are appended in `role: 'user'` messages, and provider calls forward `sessionId: threadId`.
+- **MCP Code Mode & in-process TypeScript orchestration (`ptc`)** — Defaults to `[mcp].exposureMode = "code"`, injecting a compact server index instead of full JSON Schemas and loading `.d.ts` declarations on demand (`mcp.describe()`). `ptc` runs short TypeScript scripts via Node 24's native type stripping and `node:vm` to batch `Promise.all(...)` tool/MCP calls and filter payloads locally. *`node:vm` is used for orchestration, not as a security sandbox.*
+- **Durable background jobs & CLI `git worktree` Swarm** — Long-running commands promote automatically to detached process-group jobs (`job`) that survive CLI restarts (`Ctrl+J`). In the CLI, `/swarm` spawns parallel in-process workers over isolated `git worktree` checkouts (`share`) or clones (`branch`) with a shared append-only board (`Ctrl+W`).
+- **Base46 themes & Rex terminal protocol** — `@iki/theme` provides a semantic Base46 palette schema/compiler shared across UI surfaces; `@iki/cli` emits OSC 7501 status and HMAC-signed OSC 7577 resume sequences for compatible terminal hosts.
 
-```bash
-# Interactive terminal session
-iki
+## Surface Support Matrix
 
-# Resume your most recent conversation
-iki -c
+| Capability | CLI / TUI (`iki`) | Web (`iki web`) | macOS Desktop | Feishu / Lark (`iki gateway`) |
+| --- | --- | --- | --- | --- |
+| Interactive chat, streaming & `/compact` | Yes | Yes | Yes | Yes (streaming Card 2.0) |
+| Shared `~/.iki/` sessions & live sync | Yes (`/sync`, file watch) | Yes (SSE + file watch) | Yes (IPC + file watch) | Yes (route ↔ thread mapping) |
+| Headless scripting (`-p`, `--json`) | Yes | No | No | No |
+| Shell (`bash`/`pwsh`), `job`, `ptc`, MCP | Yes | Yes | Yes | Policy-filtered (Default-Deny) |
+| Multi-agent Swarm (`git worktree`) UI | Yes (`/swarm`, `Ctrl+W`) | No | No | No |
+| Base46 theme customization | Terminal palette | Yes | Yes | N/A |
+| Voice input (Whisper) & Companion window | No | No | macOS only | No |
 
-# One-shot headless run (useful in scripts or automation)
-iki -p "Summarize the last 10 commits in this repository"
+## Status, Current Limitations & Security Model
 
-# Scoped MCP call with structured JSON output
-iki --mcp zotero -p "Find papers tagged with agents and return titles as JSON" --json
-```
+- **Early `0.1.x` software**: Interfaces, storage layouts, and product scope are still evolving.
+- **Shell-first minimal toolset**: Built-in tools are limited to `bash`/`pwsh`, `job`, `ptc`, and `swarm`. There are no dedicated file-edit, patch/diff preview, grep/glob, or LSP tools yet.
+- **No OS-level sandbox and no interactive tool-approval gate yet**: Shell commands and `ptc` scripts run with the current user's OS permissions without Seatbelt/Landlock/container isolation or runtime approval prompts. **Use iKi only in trusted local workspaces.** `ptc` (`node:vm`) is an in-process scripting convenience for tool batching—Node.js explicitly documents `node:vm` as *not* a security boundary, and `ptc` can invoke allowed tools including `bash`/`pwsh`. In `iki gateway`, `allowedTools` / `allowedMcpServerIds` filtering and `owner_only` MCP scoping are enforced, while `sandboxMode` is not OS-enforced yet.
+- **Local Web boundary**: `iki web` refuses wildcard binds (`0.0.0.0`/`::`), validates `Host`/`Origin`/`Sec-Fetch-Site`, and uses a token-signed `HttpOnly; SameSite=Strict` cookie, but does not provide multi-user RBAC or built-in TLS.
+- **Platform & surface gaps**: Desktop installers target macOS Apple Silicon only; IM gateway currently implements Feishu/Lark only; Swarm UI is CLI-only and workers run in-process (exiting the CLI stops active workers).
 
-### macOS Desktop App
+## Architecture
 
-Prebuilt Apple Silicon `.dmg` packages are available under [GitHub Releases](https://github.com/irorange27/iKi/releases/latest).
+iKi is a 15-package unidirectional TypeScript monorepo (`packages/core` .. `packages/harness` for pure Node/TS logic; `packages/cli`, `packages/web`, `packages/im`, `packages/desktop` as thin shells), verified statically via [`.dependency-cruiser.cjs`](./.dependency-cruiser.cjs).
 
----
-
-## Design Focus
-
-Most coding agents start from the same tool loop, then gradually accumulate friction: slow startup, large prompt-cache misses in long threads, bloated contexts as soon as a few MCP servers are attached, and little visibility when tasks run in parallel. iKi stays small and focuses on four practical choices:
-
-- **Lightweight & scriptable**  
-  The CLI bundles into one Node 24 executable with no runtime dependencies. Conversations are stored locally as plain append-only JSONL files under `~/.iki/`, and `-p` / `--json` / `--mcp` / `--workspace` make it straightforward to invoke iKi from scripts or wire it into existing tools.
-
-- **MCP without schema bloat**  
-  Connecting a typical MCP server sends dozens of full JSON Schemas on every turn. iKi defaults to **Code Mode** (`[mcp].exposureMode = "code"`): attaching a 35-tool server like `zotero-mcp` (~29 KB of raw JSON Schema) injects only a ~360-character index, then loads TypeScript declarations on demand when the model needs them. You can import existing Claude Desktop or Cursor configs with `/mcp import`, or switch back to direct tool schemas anytime via `/mcp mode direct`.
-
-- **Built-in TypeScript sandbox (`ptc`)**  
-  An isolated `node:vm` sandbox backed by Node 24's native type stripping lets the model run short TypeScript snippets without external compilers. It works on its own for batching file and shell operations, and pairs with MCP Code Mode to execute parallel `Promise.all(...)` calls and filter large responses locally in a single turn.
-
-- **Cache-friendly sessions, background jobs & parallel worktrees**  
-  The system prompt and the three built-in top-level tools (`bash`/`pwsh`, `job`, `ptc`) stay unchanged across turns so provider prompt caches stay warm; workspace, skill, or MCP updates are appended only to the current turn. Long-running commands move to background jobs automatically, and `/swarm` can delegate parallel work across isolated `git worktree` checkouts with live terminal status (`Ctrl+W` / `Ctrl+J`).
-
----
-
-## Documentation
-
-Full guides live on the [documentation site](https://irorange27.github.io/iKi/):
-
-- [Getting Started](https://irorange27.github.io/iKi/docs/getting-started) — installation, providers, and updates
-- [Everyday Usage](https://irorange27.github.io/iKi/docs/usage) — interactive TUI, sessions, and headless CLI
-- [MCP Integration](https://irorange27.github.io/iKi/docs/mcp) — connecting servers, `mcp.json` import, Code Mode vs. Direct Mode
-- [TypeScript Code Sandbox](https://irorange27.github.io/iKi/docs/code-sandbox) — batching tools and filtering results in Node 24
-- [Multi-Agent Swarm & Jobs](https://irorange27.github.io/iKi/docs/swarm-and-jobs) — `git worktree` workers and durable background commands
-- [Context & Prompt Cache](https://irorange27.github.io/iKi/docs/context-and-cache) — how sessions stay cache-friendly and compact cleanly
-- [Architecture](https://irorange27.github.io/iKi/docs/architecture) — monorepo package boundaries
-
----
+- **Guides**: [Getting Started](./site/docs/getting-started.md) · [Usage](./site/docs/usage.md) · [MCP Integration](./site/docs/mcp.md) · [PTC Runner](./site/docs/code-sandbox.md) · [Swarm & Jobs](./site/docs/swarm-and-jobs.md) · [IM Gateway](./site/docs/im-gateway.md) · [Context & Cache](./site/docs/context-and-cache.md) · [Architecture](./site/docs/architecture.md)
+- **Package contracts**: Each package documents its own boundaries in `packages/*/README.md` (start with [`packages/harness/README.md`](./packages/harness/README.md) and [`AGENTS.md`](./AGENTS.md)).
 
 ## Development
 
-All core logic lives in pure Node/TypeScript workspace packages (`packages/core` through `packages/harness`); `@iki/cli` and `@iki/desktop` are thin shells.
-
 ```bash
-git clone https://github.com/irorange27/iKi.git
-cd iKi
+git clone https://github.com/irorange27/iKi.git && cd iKi
 corepack enable && pnpm install --frozen-lockfile
 
 pnpm cli                              # run terminal TUI from source
+pnpm run web:build && pnpm web        # build & run local Web workbench
 pnpm app:dev                          # run macOS Electron app
-pnpm run ci:quality                   # eslint, tsc, vue-tsc, dependency-cruiser, knip
+pnpm run ci:quality                   # eslint, tsc, vue-tsc, depcruise, knip
 pnpm exec vitest run packages/*/tests # unit & integration tests
-pnpm run test:e2e:cli:faux            # deterministic keyless CLI E2E
-pnpm run cli:pack                     # build standalone @irorange27/iki tarball
+pnpm run test:e2e                     # deterministic keyless E2E (cli, web, parity, desktop)
+pnpm run test:e2e:gateway:faux        # deterministic keyless IM gateway E2E
+pnpm run cli:pack                     # stage & pack @irorange27/iki tarball
 pnpm run site:dev                     # preview docs site locally
 ```
-
----
 
 ## License
 

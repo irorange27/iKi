@@ -1,68 +1,60 @@
 # @iki/desktop
 
-> **中文导读**（下方为英文契约正文）
->
-> Electron 薄壳，三层：`src/main/`（IPC 注册、窗口、平台服务，只做转发）、`src/preload/`（contextBridge 暴露 `electronAPI`）、`src/renderer/`（Vue 3 + Tailwind SPA）。唯一入口是 [src/main.ts](src/main.ts)。
->
-> - **禁令**：[Don't](#dont) —— main 层不写业务逻辑；用 `ipcMain.handle`；native / OTel 依赖列入 `VITE_EXTERNAL_RUNTIME_DEPS`；teleported portal 由全局样式接管。
-> - **打包**：[Packaging](#packaging-what-the-asar-actually-contains) —— asar 才是真正的消费边界，打 tag 前本地 package 并从终端启动看 stderr。
-> - **轨迹与失效契约**：[Trajectory presentation](#trajectory-presentation)、[Renderer invalidation contracts](#renderer-invalidation-contracts)。
-> - 依赖单向：`@iki/desktop` → `@iki/backend` / `@iki/theme`；IPC 契约类型在 `@iki/backend/types/electron_api`。
-> - 常用命令：`pnpm run app:dev`、`pnpm run app:debug` + `pnpm run cdp`、`pnpm run ci:quality`。
->
-> ⚠️ 正文含 2026-10 快照，个别命令、模块与供应层描述可能已退役；以代码为准。改前读 [AGENTS.md](../../AGENTS.md)。
+Thin Electron + Vue 3 + Tailwind desktop shell for iKi. Its `src/renderer/` SPA is also compiled directly as the browser frontend for `@iki/web` (`pnpm run web:build`).
 
-Electron shell. Three layers:
+## Architecture & layout (`src/`)
 
-- **`src/main/`** — Electron main process. IPC handlers (`ipc/`), window management (`windows/`), platform services (`services/`). Should be thin: register handlers, delegate to `@iki/backend`.
-- **`src/preload/`** — `contextBridge` exposing the typed `electronAPI` to renderer. The contract is `packages/backend/src/types/electron_api.ts` (imported as `@iki/backend/types/electron_api`); the renderer-side accessor copy is `src/renderer/services/electron_api.ts`.
-- **`src/renderer/`** — Vue 3 + Tailwind SPA. All DOM interaction goes through composables (`composables/`), views (`views/`). Chat state is the AI SDK's vanilla `AbstractChat` (`ai` package), wired in `modules/chat/`; Pinia (`store/`) holds config and the selected-thread store (`thread_session`).
+- **`src/main.ts`** — Single Electron main-process entry point. Initializes platform context (defaults to `~/.iki/` unless `--user-data-dir=` is passed), boots `@iki/harness` via `bootstrapDesktopHost()`, registers IPC handlers, and manages application lifecycle.
+- **`src/main/`** — Thin Electron main layer:
+  - `ipc/` — `ipcMain.handle` registrations delegating to `@iki/harness` and main-only services (`chat`, `config`, `providers`, `workspaces`, `mcp`, `skills`, `tools`, `tool_model`, `prompt_apps`, `companion`, `speech`, `updater`, `window`, `devtools`, `dev`).
+  - `windows/` — Main window, titlebar, menu, theme bootstrap, viewport resync, and macOS companion sprite window.
+  - `services/` — Host-only services: `runtime/background_runtime.ts` (wraps `bootstrapHarnessHost` + `createHarnessStateWatcher` + awaiter loop), `chat/`, `companion/`, `speech/` (local `whisper-node` + `ffmpeg-static`), `update/`, `network/` (`electron_fetch`), `awaiters/`, `devtools/`.
+- **`src/preload/index.ts`** — `contextBridge` exposing the typed `ElectronApi` surface to the renderer.
+- **`src/shared/electron_api.ts`** — Shared IPC / Web RPC contract type (`ElectronApi`), implemented by both Electron preload and `@iki/web` (`src/renderer/services/web_electron_api.ts`).
+- **`src/renderer/`** — Vue 3 + Tailwind SPA:
+  - `views/`, `components/`, `composables/` — Chat, Settings, Trajectory, and Companion views.
+  - `modules/chat/` — In-house `IkiChat` client state machine (`iki_chat.ts`, `chat_instance.ts`, `chat_message_store.ts`, `chat_chunk_apply.ts`, `ipc_chat_transport.ts`) and tool rendering/reference helpers.
+  - `modules/run/trajectory_ledger.ts` — Pure presentation projection over persisted run traces.
+  - `store/thread_session/` — Pinia store for selected thread and invalidation revisions.
+  - `services/` — Host abstraction (`electron_api.ts` selects Electron IPC or `web_electron_api.ts` HTTP RPC + SSE when running under `iki web`).
+- **`src/build/runtime_packaging.ts`** — Closure resolver and asar unpack rules for `VITE_EXTERNAL_RUNTIME_DEPS` (`whisper-node`, `ffmpeg-static`, `source-map-js`).
 
-**`src/main.ts`** is the single entry. With `--iki-daemon` it bootstraps `@iki/daemon` headlessly instead of opening windows.
+## Boundaries & rules
 
-## Don't
+- **Unidirectional dependencies**: `@iki/desktop` depends only on `@iki/harness` and `@iki/theme`. Business logic belongs in `@iki/harness` or lower packages, never in `src/main/`.
+- **Renderer isolation**: Never import `@iki/tools`, `packages/harness/src/tools`, or Zod-heavy tool schema closures from `src/renderer/` (enforced by `.dependency-cruiser.cjs` rules `renderer-backend-whitelist` and `renderer-no-schema-heavy-closure`). Tool payload decoding in the renderer goes through `@iki/llm/message/tool_payload_contracts`.
+- **IPC discipline**: Use `ipcMain.handle` for request/response handlers (avoid `ipcMain.on` for work that can throw). Keep preload channels, `src/shared/electron_api.ts`, `src/main/ipc/`, and `@iki/web/src/rpc.ts` aligned.
+- **Native / binary externals**: Keep native/binary dependencies out of the Vite main bundle by listing them in `VITE_EXTERNAL_RUNTIME_DEPS` in `src/build/runtime_packaging.ts`.
+- **Portals**: Teleported `reka-ui` popovers mount on `<body>` outside component scope; style their panel roots in `src/renderer/assets/styles/globals.css`.
+- **No automatic clipboard snooping**: Do not poll or persist system clipboard contents for agent context.
 
-- Don't put business logic in `main/`. Anything more than "translate IPC arg → backend call → return result" belongs in `@iki/backend`.
-- Don't use `ipcMain.on` for anything that can throw — it doesn't catch exceptions. Use `ipcMain.handle`. See repo `postmortem/backend-bugs-2026-04.md` Bug #2.
-- Don't ship a preload channel without a main handler (or the reverse), or a push nobody subscribes to. `tests/main/ipc/channel_registry.test.ts` cross-checks every channel in both directions; the mirror-style per-module tests were deleted in favor of it.
-- Don't bundle native or OTel deps into the Vite main chunk. Add them to `VITE_EXTERNAL_RUNTIME_DEPS` in `src/build/runtime_packaging.ts`.
-- Don't poll or persist the system clipboard for automatic agent context. Explicit paste into the composer remains user supplied message content.
-- Don't style teleported reka-ui popover/panel roots with scoped CSS — the portal mounts on `<body>` outside the component subtree, so the parent's scope attributes never reach it. Global styles own those surfaces (`assets/styles/globals.css`: `selector-panel`, `permission-panel`, `sidebar-project-panel`, …).
+## Packaging (macOS-first)
 
-See repo root [AGENTS.md](../../AGENTS.md).
+Official Electron Forge packaging (`forge.config.ts`) targets **macOS only** (`MakerDMG` + `MakerZIP` for `darwin`; no Windows/Linux desktop installers yet):
 
-## Packaging (what the asar actually contains)
+- `afterCopy` stages resolved `VITE_EXTERNAL_RUNTIME_DEPS` closures (`whisper-node`, `ffmpeg-static`, `source-map-js`) from the pnpm store with `prune: false`, and unpacks native/binary assets outside the asar.
+- Because local speech transcription bundles `whisper-node` + `ffmpeg-static`, the staged runtime closure is ~100 MB.
+- Before tagging a release, package locally and run the built binary from a terminal to watch stderr:
 
-The Vite main bundle keeps a small set of runtime externals (`VITE_EXTERNAL_RUNTIME_DEPS` in `src/build/runtime_packaging.ts`): otel/langfuse (see the Don't above), whisper-node, ffmpeg-static. Those packages' installed real paths live outside this project dir (monorepo root `node_modules`), so the packager's own file walk can never include them — `forge.config.ts` stages the resolved closure with an `afterCopy` hook and runs with `prune: false`.
+```sh
+pnpm run package
+packages/desktop/out/iki-darwin-<arch>/iki.app/Contents/MacOS/iki
+```
 
-- Adding a runtime external: add it to `VITE_EXTERNAL_RUNTIME_DEPS`. A name with a single installed version hoists to the app's `node_modules` root; a second version of the same name nests under the consumer that pulls it (hoisting/LCA/placement-cap rules live in `runtime_packaging.ts`).
-- Binary-drop packages (whisper-node, ffmpeg-static) stage only their include list from `getRuntimePackageRules` and must declare `unpack` entries — executables cannot load from inside the asar.
-- The staged closure stays ~100 MB. A far-larger asar means the closure leaked (the `electron` npm package alone is 800 MB — at runtime it resolves to the builtin module and is excluded by the resolver).
-- Regression owner: `tests/build/runtime_packaging.test.ts` — hoisting, per-consumer nesting for conflicting versions, LCA sharing on diamond graphs, and the packaging ignore rules.
+## Current limitations
 
-The packaged app is the real consumer boundary for packaging changes: `pnpm exec electron-forge package` inside `packages/desktop`, then launch the bundle's executable from a terminal — `out/iki-darwin-<arch>/iki.app/Contents/MacOS/iki` (arm64 machines: `out/iki-darwin-arm64`) — and watch stderr. Release steps: `docs/design/packaging-release.md` (local).
+- **Shared renderer vs. Desktop-only features**: Companion window, local Whisper speech transcription, and Electron auto-updates are Desktop-only and stubbed gracefully when `src/renderer/` runs inside `@iki/web`.
+- **Swarm UI**: Multi-agent Swarm management/views are currently CLI-only (`@iki/cli`), not yet exposed in Desktop/Web Vue views.
+- **Tool approval**: Interactive tool approval is currently bypassed/deferred in `@iki/harness` (`src/renderer/modules/chat/tool_approval_controller.ts` is a no-op stub).
 
-## Trajectory presentation
+## Common commands
 
-`views/TrajectoryView.vue` composes `components/run/TrajectoryTiming.vue`, `TrajectoryLedger.vue`, and `TrajectoryDetail.vue`. `composables/useTrajectory.ts` owns the mounted view's serialized refresh, terminal-status subscription, polling and completed-trace cache; generation checks prevent a previous thread's late response from replacing the current one. `modules/run/trajectory_ledger.ts` is a pure presentation projection of backend run traces, not a second recorder or history builder.
-
-- Chat and trajectory share one mounted composer. Switching views preserves the draft and send/stop controls.
-- Groups are **runs**, including approval resumes and delegated runs. Run inspection and actions work even before a run has any steps. Step and prepared-context records remain distinct; Raw exposes their source.
-- Default timeline geometry represents record order. The Time option uses recorded timestamps. Append-time audit records do not establish model/tool execution durations; missing spans must not become invented latency.
-- Approval review returns to chat and the existing approval owner. Retry uses `retryAndExecute`; a queued retry alone does not execute work.
-- Preserve failed-send feedback after restoring the draft (`useChatComposerSend`), and derive tool success/failure wording from the shared tool state (`ui_message_tool_groups`, `ToolCallGroup`, `ToolCallPart`).
-
-Regression owners: `tests/renderer/components/TrajectoryView.test.ts`, `tests/renderer/composables/useTrajectory.test.ts`, `tests/renderer/modules/run/trajectory_ledger.test.ts`, `tests/renderer/views/ChatView.test.ts`, and the existing composer/tool-group suites. Run `ci:quality` and the real Electron `test:e2e` gate for cross-layer changes.
-
-The E2E gate uses its own profile and process groups. Occupied ports fail without killing unrelated apps. When another dev instance is open, run from a separate checkout/build directory and choose free `CDP_PORT`, `IKI_VITE_PORT`, `IKI_E2E_DAEMON_PORT`, and `IKI_E2E_FAUX_PORT` values. Keep dependency installations isolated too; a writable `node_modules` symlink shares package-manager side effects.
-
-## Renderer invalidation contracts
-
-- `ui_message_references.ts` collects reference sources once per message projection. WeakMap entries are keyed by the parts array and validated against tool names/IDs and input/output/data sources. SDK writes mutate the live parts array off-proxy; neither message identity nor array identity alone proves freshness. Payload data follows the SDK's replacement contract; do not mutate nested payloads behind these caches.
-- `useChatUsage` aggregates on applied usage notifications, SDK message-count changes and `chat_message_store.revision`. Store revision covers same-length history replacement, editing and truncation. The aggregation reads raw snapshots deliberately, so text-delta replacements do not subscribe it to every message index. Equal numeric/string results retain their previous references for the composer and stats bar.
-- `tool_ui_state` replaces values in a stable shallow-reactive record. Subscribers track individual tool/group keys; resetting deletes keys so existing subscribers also observe the reset.
-- `useTurnRail` owns DOM measurement, preview state, observers and timers. Resize notifications coalesce into one animation-frame measurement; hidden chat panels do not measure, and unchanged marker IDs retain their reference.
-- `thread_session` owns selected-thread state and a thread-list invalidation revision, never a Sidebar component instance. Sidebar subscribes to both and ignores superseded list responses.
-- Trajectory mounts on first use, preserves its UI/cache across tab switches and pauses polling while hidden. Reopening refreshes the run list and reuses unchanged completed traces. Components obtain Electron services from `services/electron_api`; composables accept explicit service dependencies.
-
-Boundary regressions: `useChatUsage.test.ts` exercises real SDK state replacements and store history replacement; `ui_reference_caches.test.ts` covers source freshness and per-key subscriptions; `useTurnRail.test.ts` covers frame coalescing and disposal. Sidebar, trajectory and ChatView suites cover subscription and view lifetime behavior.
+```sh
+pnpm run app:dev                      # Start Electron in dev mode
+pnpm run app:debug                    # Start Electron with CDP on port 9222 (+ `pnpm run cdp`)
+pnpm run web:build                    # Build shared renderer SPA into packages/web/dist/client
+pnpm run package                      # Package macOS .app locally via Electron Forge
+pnpm run ci:quality                   # Full lint, tsc, vue-tsc, depcruise, knip gate
+pnpm exec vitest run packages/desktop/tests
+pnpm run test:e2e:desktop:faux        # Keyless deterministic Electron E2E
+```

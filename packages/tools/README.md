@@ -1,39 +1,69 @@
 # @iki/tools
 
-iKi 的插件化内置工具包，基于 `@iki/agent` 的 `BaseTool` / `ToolRegistry` 契约实现，按能力域组织子模块，通过依赖注入接入宿主（`@iki/harness`）。
+Built-in tool plugins for iKi, implementing `@iki/agent`'s `BaseTool` / `ToolRegistry` contracts and wired into `@iki/harness` via dependency injection (`packages/harness/src/tools/index.ts`).
 
-## 目录结构
+> **Scope note**: iKi's built-in toolset is currently shell-first (`bash`/`pwsh`, `job`, `ptc`, `swarm`). There are no dedicated built-in file-edit, patch, grep, glob, or LSP tools yet.
 
-```
+## Layout (`src/`)
+
+```text
 src/
-├── index.ts          # 统一导出入口
-└── shell/            # 终端与 Durable 后台任务插件
-    ├── index.ts      # registerShellTools / createShellTools / 工具与任务导出
-    ├── schema.ts     # bash/pwsh 与 job 的 Zod 输入 schema
-    ├── jobs.ts       # 文件级 Durable 进程运行器、增量日志读取与进程组终止
-    └── tools.ts      # BashExecutionTool / PwshExecutionTool / JobControlTool
+├── index.ts          # Re-exports shell, swarm, and ptc plugins
+├── shell/            # @iki/tools/shell — OS-split shell + durable background jobs
+│   ├── index.ts      # registerShellTools / createShellTools / job helpers
+│   ├── schema.ts     # Zod input schemas for bash / pwsh and job
+│   ├── jobs.ts       # Detached process groups, .exit.json metadata, tail logs, group cleanup
+│   └── tools.ts      # BashExecutionTool / PwshExecutionTool / JobControlTool
+├── ptc/              # @iki/tools/ptc — Programmatic Tool Calling (in-process TS orchestration)
+│   ├── index.ts      # registerPtcTools / createPtcTools / runner & .d.ts exports
+│   ├── schema.ts     # Zod input schema for ptc
+│   ├── runner.ts     # Node 24 stripTypeScriptTypes + node:vm script executor
+│   ├── ts_types.ts   # JSON Schema → TypeScript .d.ts rendering for MCP Code Mode
+│   └── tools.ts      # PtcExecuteTool
+└── swarm/            # @iki/tools/swarm — Multi-agent swarm control tool
+    ├── index.ts      # registerSwarmTools / createSwarmTools / SwarmRuntimePort
+    ├── schema.ts     # Zod input schema for swarm actions & workspace modes
+    └── tools.ts      # SwarmControlTool (status, board, models, add, post, model, kill, title)
 ```
 
-## 插件化装配与配置（`[tools.shell]`）
+## Plugins & configuration (`~/.iki/settings.toml`)
 
-工具本身不直接读取全局配置或工作区状态，由宿主在注册时注入：
+Tools do not read global config or workspace state directly; `@iki/harness/src/tools/index.ts` injects settings and runtime ports at registration time.
 
-- `getSettings?: () => ShellToolSettings`：对应 `~/.iki/settings.toml` 中的 `[tools.shell]` 段（默认由 `@iki/core/domain/settings` 的 `ShellToolSettingsSchema` 提供）：
-  - `defaultTimeoutMs`（默认 `30000`）：前台等待超时
-  - `maxTimeoutMs`（默认 `600000`）：单次调用允许的最大超时上限
-  - `promoteOnTimeout`（默认 `true`）：超时后自动转为后台 Durable 任务而非杀进程
-  - `maxOutputBytes`（默认 `24000`）与 `maxOutputLines`（默认 `200`）：模型回传的尾部输出上限
-  - `defaultWaitMs`（默认 `15000`）与 `maxWaitMs`（默认 `120000`）：`job(action="wait")` 等待上限
-  - `shellPath`（默认 `""`）：可选覆盖 `bash` / `pwsh` 可执行路径
-- `resolveCwd?: (cwd?: string) => Promise<string>`：解析命令工作目录（默认回退到 `process.cwd()`）。
+### 1. Shell & durable jobs (`@iki/tools/shell`, `[tools.shell]`)
 
-## 依赖边界
+Exposes `bash` (POSIX) or `pwsh` (Windows) plus `job` (`list`, `status`, `logs`, `wait`, `kill`). Long-running commands promote to detached background process groups (`pgid`) with atomic `.exit.json` + metadata files and bounded byte-offset log reads that survive CLI restarts.
 
-- 仅依赖 `@iki/core`、`@iki/agent` 与 `zod`。
-- 严禁反向依赖 `@iki/store`、`@iki/session`、`@iki/llm`、`@iki/harness`、`@iki/cli`、`@iki/desktop`（由 `.dependency-cruiser.cjs` 门禁强制检查）。
+Configured by `ShellToolSettingsSchema` (`@iki/core/domain/settings`):
+- `defaultTimeoutMs` (`30000`), `maxTimeoutMs` (`600000`), `promoteOnTimeout` (`true`)
+- `maxOutputBytes` (`24000`), `maxOutputLines` (`200`)
+- `defaultWaitMs` (`15000`), `maxWaitMs` (`120000`)
+- `shellPath` (`""`, optional executable override)
 
-## 常用命令
+### 2. Programmatic Tool Calling (`@iki/tools/ptc`, `[tools.ptc]`)
+
+Exposes `ptc`, letting the model run short TypeScript scripts to batch multiple tool/MCP calls (`Promise.all`), inspect MCP namespaces on demand (`mcp.describe(server, tool?)` rendered by `ts_types.ts`), and filter/aggregate large outputs before returning a concise result.
+
+Configured by `PtcToolSettingsSchema`:
+- `enabled` (`true`), `defaultTimeoutMs` (`30000`), `maxTimeoutMs` (`120000`)
+- `maxCodeBytes` (`32000`), `maxToolCalls` (`24`), `maxOutputBytes` (`24000`), `maxLogLines` (`100`)
+
+> **Security boundary note**: `ptc/runner.ts` runs TypeScript using Node 24's `stripTypeScriptTypes` inside `node:vm`. **`node:vm` is in-process orchestration, NOT a security sandbox** — scripts execute inside the host Node process and can call auto-allowed tools (including unsandboxed `bash`). Do not treat `ptc` as isolation for untrusted code.
+
+### 3. Swarm control (`@iki/tools/swarm`, `[tools.swarm]`)
+
+Exposes `swarm` (`status`, `board`, `models`, `add`, `post`, `model`, `kill`, `title`) with worker workspace modes `inherit`, `share` (Git worktree), and `branch` (Git clone). Delegates execution to `@iki/harness/swarm` through the injected `SwarmRuntimePort`.
+
+Configured by `SwarmToolSettingsSchema` (`maxWorkers`, `maxConcurrentActive`, `maxTotalTurns`, `maxMentionsPerPost`, `maxPingPongHops`, `worktreeDirName`, `branchPrefix`, `defaultCoordinatorModel`, `defaultWorkerModel`, etc.).
+
+## Boundaries
+
+- Depends only on `@iki/core`, `@iki/agent`, and `zod`.
+- Must never import `@iki/store`, `@iki/session`, `@iki/llm`, `@iki/harness`, `@iki/cli`, `@iki/web`, `@iki/im`, or `@iki/desktop` (enforced by `.dependency-cruiser.cjs` rule `tools-package-is-below-harness`).
+
+## Common commands
 
 ```sh
+pnpm run ci:quality
 pnpm exec vitest run packages/tools/tests
 ```

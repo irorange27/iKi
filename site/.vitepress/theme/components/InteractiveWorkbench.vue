@@ -68,7 +68,7 @@ const SCENARIOS: ScenarioDef[] = [
       'iKi CLI (anthropic) — claude-sonnet-4-6',
       'thread: thr_8a2f (0 msgs)',
       '[Context] AGENTS.md (94 lines) · PERSONA.md (312 chars)',
-      '[Tools]   3 builtin (bash, job, ptc) · MCP: zotero (35 tools, code mode)',
+      '[Tools]   builtin (bash, job, ptc, swarm) · MCP: zotero (35 tools, code mode)',
     ],
     initialFooter: {
       path: '~/papers/agent-harness (main)',
@@ -177,7 +177,7 @@ const SCENARIOS: ScenarioDef[] = [
       'iKi CLI (anthropic) — claude-sonnet-4-6',
       'thread: thr_4c91 (2 msgs)',
       '[Context] AGENTS.md (94 lines) · git branch: main',
-      '[Tools]   3 builtin (bash, job, ptc) · swarm ready',
+      '[Tools]   builtin (bash, job, ptc, swarm) · swarm ready',
     ],
     initialFooter: {
       path: '~/dev/iki (main)',
@@ -303,7 +303,7 @@ const SCENARIOS: ScenarioDef[] = [
       'iKi CLI (anthropic) — claude-sonnet-4-6',
       'thread: thr_8a2f (4 msgs)',
       '[Context] AGENTS.md (94 lines) · system prompt fixed · sessionId=thr_8a2f',
-      '[Tools]   3 builtin (bash, job, ptc) · MCP: zotero (35 tools, code mode)',
+      '[Tools]   builtin (bash, job, ptc, swarm) · MCP: zotero (35 tools, code mode)',
     ],
     initialFooter: {
       path: '~/papers/agent-harness (main)',
@@ -598,11 +598,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="overflow-hidden rounded-xl border border-[var(--term-border)] bg-[var(--term-bg)] text-[var(--term-fg)] shadow-sm"
+    class="overflow-hidden rounded-[14px] border border-[var(--term-border)] bg-[var(--term-bg)] text-[var(--term-fg)]"
   >
     <!-- Terminal window top bar -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--term-border)] bg-[var(--term-surface)] px-3.5 py-2.5"
+      class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--term-border-subtle)] bg-[var(--term-surface)] px-3.5 py-2.5"
     >
       <div class="flex flex-wrap items-center gap-1" role="tablist" aria-label="Live session scenarios">
         <button
@@ -611,11 +611,11 @@ onBeforeUnmount(() => {
           type="button"
           role="tab"
           :aria-selected="activeScenarioId === scenario.id"
-          class="cursor-pointer rounded-md px-2.5 py-1 font-mono text-[11.5px] transition-colors"
+          class="cursor-pointer rounded-[8px] px-2.5 py-1 font-mono text-[11.5px] transition-colors"
           :class="
             activeScenarioId === scenario.id
-              ? 'bg-[var(--term-bg)] font-semibold text-[var(--term-fg)] ring-1 ring-[var(--term-border)]'
-              : 'text-[var(--term-muted)] hover:text-[var(--term-fg)]'
+              ? 'bg-[var(--accent-soft)] font-medium text-[var(--term-accent)]'
+              : 'text-[var(--term-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--term-fg)]'
           "
           @click="startScenario(scenario.id)"
         >
@@ -626,7 +626,7 @@ onBeforeUnmount(() => {
       <div class="flex items-center gap-1 font-mono text-[11px]">
         <button
           type="button"
-          class="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--term-border)] bg-[var(--term-bg)] px-2 py-0.5 text-[var(--term-muted)] transition-colors hover:text-[var(--term-fg)]"
+          class="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--term-border)] bg-[var(--term-bg)] px-2 py-0.5 text-[var(--term-muted)] transition-colors hover:text-[var(--term-fg)]"
           :aria-label="isPlaying ? 'Pause' : isFinished ? 'Replay' : 'Play'"
           @click="togglePlay"
         >
@@ -652,7 +652,7 @@ onBeforeUnmount(() => {
         <button
           v-if="!isFinished"
           type="button"
-          class="inline-flex cursor-pointer items-center gap-1 rounded border border-[var(--term-border)] bg-[var(--term-bg)] px-2 py-0.5 text-[var(--term-muted)] transition-colors hover:text-[var(--term-fg)]"
+          class="inline-flex cursor-pointer items-center gap-1 rounded-[6px] border border-[var(--term-border)] bg-[var(--term-bg)] px-2 py-0.5 text-[var(--term-muted)] transition-colors hover:text-[var(--term-fg)]"
           :aria-label="locale === 'zh' ? '跳过动画' : 'Show full output'"
           @click="skipToEnd"
         >
@@ -668,7 +668,7 @@ onBeforeUnmount(() => {
     >
       <template v-for="(entry, idx) in entries" :key="idx">
         <!-- Startup banner -->
-        <div v-if="entry.kind === 'banner'" class="space-y-0.5 border-b border-[var(--term-border)] pb-3 text-[11.5px]">
+        <div v-if="entry.kind === 'banner'" class="space-y-0.5 border-b border-[var(--term-border-subtle)] pb-3 text-[11.5px]">
           <div
             v-for="(line, li) in entry.lines"
             :key="li"
@@ -684,10 +684,10 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
-        <!-- User prompt block (matches pi-tui userBg styling) -->
+        <!-- User prompt block (matches GUI/TUI user bubble surface) -->
         <div
           v-else-if="entry.kind === 'user'"
-          class="rounded-md bg-[var(--term-user-bg)] px-3 py-2 text-[var(--term-fg)]"
+          class="rounded-[10px] border border-[var(--term-border-subtle)] bg-[var(--term-user-bg)] px-3 py-2 text-[var(--term-fg)]"
         >
           <span class="mr-1.5 font-semibold text-[var(--term-accent)]">›</span>
           <span>{{ entry.text }}</span>
@@ -696,7 +696,7 @@ onBeforeUnmount(() => {
         <!-- System/MCP/Board compact note -->
         <div
           v-else-if="entry.kind === 'note'"
-          class="flex items-start gap-2 rounded-md border border-[var(--term-border)] bg-[var(--term-card)] px-2.5 py-1.5 text-[11.5px]"
+          class="flex items-start gap-2 rounded-[8px] border border-[var(--term-border-subtle)] bg-[var(--term-card)] px-2.5 py-1.5 text-[11.5px]"
         >
           <span
             class="shrink-0 font-semibold"
@@ -714,17 +714,17 @@ onBeforeUnmount(() => {
         </div>
 
         <!-- Thinking line -->
-        <div v-else-if="entry.kind === 'thinking'" class="italic text-[var(--term-muted)]">
+        <div v-else-if="entry.kind === 'thinking'" class="italic text-[var(--term-faint)]">
           {{ entry.text }}
         </div>
 
         <!-- Tool execution card -->
         <div
           v-else-if="entry.kind === 'tool'"
-          class="overflow-hidden rounded-md border border-[var(--term-border)] bg-[var(--term-card)]"
+          class="overflow-hidden rounded-[10px] border border-[var(--term-border-subtle)] bg-[var(--term-card)]"
         >
-          <div class="flex items-center justify-between gap-2 border-b border-[var(--term-border)] bg-[var(--term-surface)] px-3 py-1.5 text-[11.5px]">
-            <span class="truncate font-semibold text-[var(--term-fg)]">
+          <div class="flex items-center justify-between gap-2 border-b border-[var(--term-border-subtle)] bg-[var(--term-surface)] px-3 py-1.5 text-[11.5px]">
+            <span class="truncate font-medium text-[var(--term-fg)]">
               <span
                 class="mr-1.5"
                 :class="
@@ -739,7 +739,7 @@ onBeforeUnmount(() => {
               </span>
               {{ entry.header }}
             </span>
-            <span class="shrink-0 text-[11px] text-[var(--term-muted)]">
+            <span class="shrink-0 text-[11px] text-[var(--term-faint)]">
               {{ entry.status === 'running' ? 'running…' : entry.duration }}
             </span>
           </div>
@@ -748,7 +748,7 @@ onBeforeUnmount(() => {
               v-for="(line, bi) in entry.body"
               :key="bi"
               class="whitespace-pre"
-              :class="line.startsWith('↳') ? 'pt-1 font-semibold text-[var(--term-accent)]' : 'text-[var(--term-muted)]'"
+              :class="line.startsWith('↳') ? 'pt-1 font-medium text-[var(--term-accent)]' : 'text-[var(--term-muted)]'"
             >
               {{ line }}
             </div>
@@ -765,17 +765,17 @@ onBeforeUnmount(() => {
     <!-- Live activity strip (when Swarm or background jobs are active) -->
     <div
       v-if="activityStrip"
-      class="border-t border-[var(--term-border)] bg-[var(--term-surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--term-accent)]"
+      class="border-t border-[var(--term-border-subtle)] bg-[var(--term-surface)] px-3.5 py-1.5 font-mono text-[11px] text-[var(--term-accent)]"
     >
       {{ activityStrip }}
     </div>
 
     <!-- Prompt input box -->
-    <div class="border-t border-[var(--term-border)] bg-[var(--term-bg)] px-3.5 py-2 font-mono text-[12px]">
+    <div class="border-t border-[var(--term-border-subtle)] bg-[var(--term-bg)] px-3.5 py-2 font-mono text-[12px]">
       <div class="flex items-center gap-1.5">
         <span class="font-semibold text-[var(--term-accent)]">›</span>
         <span v-if="editorText" class="text-[var(--term-fg)]">{{ editorText }}</span>
-        <span v-else class="text-[var(--term-muted)]">
+        <span v-else class="text-[var(--term-faint)]">
           {{
             footerState.working
               ? locale === 'zh'
@@ -795,7 +795,7 @@ onBeforeUnmount(() => {
 
     <!-- Authentic 2-line iKi TUI footer -->
     <div
-      class="border-t border-[var(--term-border)] bg-[var(--term-surface)] px-3.5 py-2 font-mono text-[11px] text-[var(--term-muted)]"
+      class="border-t border-[var(--term-border-subtle)] bg-[var(--term-surface)] px-3.5 py-2 font-mono text-[11px] text-[var(--term-faint)]"
     >
       <div class="flex items-center justify-between gap-2">
         <span>{{ currentScenario.initialFooter.path }}</span>

@@ -1,41 +1,46 @@
 # @iki/store
 
-文件型持久化层：一个集合一个 JSON 文件，一个会话一个只追加的 JSONL 文件。
+File-based local persistence layer for `~/.iki/`. Stores structured collections as JSON files, user/provider configuration as atomic TOML files, and cross-process concurrency state as atomic lockfiles.
 
-## 职责
+> Append-only JSONL session logs (`~/.iki/sessions/<threadId>.jsonl`) live in [`@iki/session`](../session/README.md), not in `@iki/store`.
 
-- **集合**：`collection.ts` 提供 `readRows` / `commitRows` / `upsertRow` / `patchRow` / `removeRow`；每次读直接读盘、不留缓存，文件即真相。
-- **会话日志**：`session_log_store.ts` + `session_events.ts` —— 每条会话一个 `sessions/<threadId>.jsonl`，只追加、整体读入、在内存里折叠。
-- **Provider 声明**：`providers.ts` 读写 `models.toml`（TOML 表格，按 id 索引），每次读经 `@iki/core/domain/models` 校验并冻结；文件缺失或撕裂按空配置处理，下一次写修复。
-- **业务行**：`chat_thread.ts`、`workspaces.ts`、`agent_runs.ts`、`awaiters.ts`、`mcp_servers.ts`、`prompt_apps.ts`、`chat_usage.ts`、`thread_run_locks.ts` 等。
+## Storage layout (`~/.iki/`)
 
-## 边界
+The default store root comes from `@iki/core/platform` (`getUserDataPath()`, overridable via `IKI_DATA_DIR` / `IKI_HOME` / `IKI_USER_DATA_PATH` / `IKI_DB_PATH` or `initializeDatabase({ dbPath })`):
 
-- 只依赖 `@iki/core`；不得向上 import `@iki/ai` / `@iki/backend` / `@iki/desktop`（depcruise 规则 `store-depends-only-on-core`）。
-- 没有数据库引擎、没有 schema 与 migration。`database.ts` 只负责解析 store 根目录，`initializeDatabase({ dbPath })` 是保留旧名的兼容壳。
-- 另一进程或手工改了文件，下一次读即可见；写操作整体替换，不做查询引擎。
+- `models.toml` — Provider declarations (`providers.ts`, written with `0600` permissions via `smol-toml` + `withFileLockSync` + `atomicWriteFileSync`, validated on every read by `@iki/core/domain/models`).
+- `settings.toml` — Application settings (`database.ts`: `getConfig('app_config')` / `setConfig('app_config', ...)` read/write TOML atomically with `withFileLockSync` + `atomicWriteFileSync`).
+- `state/<collection>.json` — Plain JSON array collections (`collection.ts`: `chat_threads`, `workspaces`, `agent_runs`, `agent_eval`, `awaiters`, `mcp_servers`, `prompt_apps`, `chat_usage`, `config`). Reads hit disk directly without an in-process cache so external surface edits (CLI, Web, Desktop, IM) are visible immediately.
+- `state/locks/<threadId>.lock` — Cross-process per-thread execution leases (`thread_run_locks.ts`).
+- `runtime.lock` — Process-level runtime lockfile (`runtime_lock.ts`).
 
-## 主要入口
+## Responsibilities
 
-| 文件 | 作用 |
+- **Atomic file I/O & advisory locks (`file_lock.ts`)**: `atomicWriteFileSync` writes to a same-directory unique temp file and atomically renames over the target. `withFileLockSync` acquires `<target>.lock` using `O_CREAT | O_EXCL` (`wx`), supports same-process re-entrancy, and evicts stale locks whose owner PID is dead or past `staleMs`.
+- **Cross-process thread run leases (`thread_run_locks.ts`)**: Guarantees at most one active turn per thread across CLI, Web, Desktop, and IM processes via atomic `wx` lease files, TTL + periodic heartbeat refresh, PID liveness checks, stale reclamation, and `onLeaseLost` abort notification.
+- **Collections (`collection.ts`)**: `readRows`, `commitRows`, `upsertRow`, `patchRow`, `removeRow`, `withCollectionLock`, and `storeRoot`.
+- **Store bootstrap & settings (`database.ts`)**: Resolves the store root, scaffolds starter `models.toml` / `settings.toml` / `PERSONA.md` and subdirectories (`sessions/`, `skills/`, `state/`, `profiles/`), and provides the `initializeDatabase({ dbPath })` compatibility entry point. There is no SQL database engine, schema, or migration runner.
+- **Domain stores**: `providers.ts`, `chat_thread.ts`, `workspaces.ts`, `agent_runs.ts`, `agent_eval.ts`, `awaiters.ts`, `mcp_servers.ts`, `prompt_apps.ts`, `chat_usage.ts`, `runtime_lock.ts`.
+
+## Boundaries
+
+- Depends only on `@iki/core` and `smol-toml`; must never import `@iki/session`, `@iki/llm`, `@iki/harness`, or any outer shell (enforced by `.dependency-cruiser.cjs` rule `store-depends-only-on-core`).
+- Never caches mutable collection rows in memory; disk files are the single source of truth across processes.
+
+## Key entry points
+
+| File | Role |
 |---|---|
-| [src/collection.ts](src/collection.ts) | 集合读写与 `storeRoot()` |
-| [src/database.ts](src/database.ts) | store 根目录解析、初始化兼容壳 |
-| [src/providers.ts](src/providers.ts) | `models.toml` 读写与 provider CRUD |
-| [src/session_log_store.ts](src/session_log_store.ts) | append-only JSONL 存储 |
-| [src/session_events.ts](src/session_events.ts) | 会话事件流的门面 |
+| [src/database.ts](src/database.ts) | Store root resolution, `~/.iki/` scaffolding, and `settings.toml` (`app_config`) read/write |
+| [src/providers.ts](src/providers.ts) | `models.toml` atomic TOML persistence (`0600`) and provider CRUD |
+| [src/collection.ts](src/collection.ts) | Locked JSON collection read/write primitives and `storeRoot()` |
+| [src/file_lock.ts](src/file_lock.ts) | `atomicWriteFileSync`, `withFileLockSync`, and PID liveness helpers |
+| [src/thread_run_locks.ts](src/thread_run_locks.ts) | Cross-process per-thread run lease acquisition, heartbeat, and reclamation |
+| [src/runtime_lock.ts](src/runtime_lock.ts) | Single-owner process runtime lockfile |
 
-用户数据落在 `<userData>/iki-store/`，provider 配置是同目录下的 `models.toml`。
-
-## 常用命令
+## Common commands
 
 ```sh
 pnpm run ci:quality
-pnpm exec vitest run <path>
+pnpm exec vitest run packages/store/tests
 ```
-
-## 改这里之前
-
-- 根 [AGENTS.md](../../AGENTS.md)（尤其 Golden rule 与 backend 契约映射）。
-- [docs/conventions.md](../../docs/conventions.md) —— 注意其中 SQLite / migration 段落已是历史快照。
-- [docs/harness.md](../../docs/harness.md) —— 会话日志作为事实来源的概念模型。

@@ -20,7 +20,8 @@ LLM 消息模型、UI/模型双向投影、工具负载契约与网络传输辅�
 |---|---|
 | [src/message/model_history.ts](src/message/model_history.ts) | 工具结果归一化（`normalizeToolOutput` / `toolResultText`）与历史辅助 |
 | [src/message/model_messages.ts](src/message/model_messages.ts) | `sanitizeModelConversationMessages` 工具配对校验 |
-| [src/message/ui_messages.ts](src/message/ui_messages.ts) | UI 消息构造、工具状态归并与模型消息转换 |
+| [src/message/ui_messages.ts](src/message/ui_messages.ts) | UI 消息构造与工具状态归并 |
+| [src/message/ui_to_model.ts](src/message/ui_to_model.ts) | UI 消息 ↔ `ModelMessage` 时间序双向投影 |
 | [src/message/tool_payload_contracts.ts](src/message/tool_payload_contracts.ts) | 渲染侧安全工具负载解码契约 |
 | [src/provider/llm/wire_types.ts](src/provider/llm/wire_types.ts) | `SharedV3ProviderOptions` / `JSONValue` 等通用 wire 类型 |
 
@@ -28,5 +29,5 @@ LLM 消息模型、UI/模型双向投影、工具负载契约与网络传输辅�
 
 ```sh
 pnpm run ci:quality
-pnpm exec vitest run <path>
+pnpm exec vitest run packages/harness/tests
 ```

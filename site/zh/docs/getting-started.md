@@ -1,11 +1,17 @@
 ---
 title: 快速开始
-description: 安装 iKi、配置模型服务商并启动会话。
+description: 安装 iKi、配置模型服务商，并启动 CLI、Web、IM 或 macOS 桌面端。
 ---
 
 # 快速开始
 
-iKi 需要 **Node.js 24+**（代码沙箱依赖 Node 24 内置的 TypeScript 类型擦除能力）。发布版 CLI 包 `@irorange27/iki` 打包为单文件可执行包，无额外运行时依赖。
+iKi 是一个处于早期 `0.1.x` 阶段、本地优先的 TypeScript AI Agent Harness，基于 `@earendil-works/pi-ai` 与 `@earendil-works/pi-tui`。
+
+运行需要 **Node.js 24+**（`ptc` 依赖 Node 24 原生 TypeScript 类型擦除及原生 `fetch`/`WebSocket`）。发布包 `@irorange27/iki` 无第三方运行时依赖（约 3 MB 压缩包），内含 CLI（`bin/iki.mjs`）与本地 Web 工作台静态资源（`web-client/`）。
+
+::: warning 运行边界与当前限制
+Shell 命令（`bash`/`pwsh`）与 `ptc` 脚本目前直接以当前系统用户权限执行——**尚无操作系统级沙箱，也尚无交互式工具审批弹窗**。请仅在受信任的本地工作区中使用 iKi。
+:::
 
 ## 安装 {#install}
 
@@ -24,8 +30,10 @@ npx @irorange27/iki
 git clone https://github.com/irorange27/iKi.git
 cd iKi
 corepack enable && pnpm install --frozen-lockfile
-pnpm cli        # 启动终端界面
-pnpm cli:pack   # 构建独立的 @irorange27/iki 安装包
+pnpm cli                              # 启动终端 TUI
+pnpm run web:build && pnpm web        # 构建并启动本地 Web 工作台
+pnpm app:dev                          # 启动 macOS Electron 桌面端
+pnpm run cli:pack                     # 构建独立的 @irorange27/iki 发布包
 ```
 
 :::

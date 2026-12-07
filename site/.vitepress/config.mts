@@ -11,7 +11,7 @@ export default defineConfig({
 
   title: 'iKi',
   description:
-    'A TypeScript AI agent harness built around prompt caching, a TypeScript sandbox for MCP tools, and parallel git-worktree agents.',
+    'A local-first TypeScript AI agent harness sharing one ~/.iki/ store across CLI/TUI, local Web workbench, macOS Desktop, and Feishu/Lark IM gateway.',
 
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: `${base}iki-icon.png` }],
@@ -20,7 +20,7 @@ export default defineConfig({
     [
       'link',
       {
-        href: 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap',
         rel: 'stylesheet',
       },
     ],
@@ -71,7 +71,7 @@ export default defineConfig({
       lang: 'en-US',
       title: 'iKi',
       description:
-        'A TypeScript AI agent harness built around prompt caching, a TypeScript sandbox for MCP tools, and parallel git-worktree agents.',
+        'A local-first TypeScript AI agent harness sharing one ~/.iki/ store across CLI/TUI, local Web workbench, macOS Desktop, and Feishu/Lark IM gateway.',
       themeConfig: {
         nav: [
           { text: 'Home', link: '/' },
@@ -91,7 +91,7 @@ export default defineConfig({
               text: 'Features',
               items: [
                 { text: 'MCP Integration', link: '/docs/mcp' },
-                { text: 'TypeScript Code Sandbox (PTC)', link: '/docs/code-sandbox' },
+                { text: 'Programmatic Tool Calling (PTC)', link: '/docs/code-sandbox' },
                 { text: 'Multi-Agent Swarm & Jobs', link: '/docs/swarm-and-jobs' },
                 { text: 'IM Gateway & Platforms', link: '/docs/im-gateway' },
                 { text: 'Context & Prompt Caching', link: '/docs/context-and-cache' },
@@ -123,7 +123,7 @@ export default defineConfig({
       link: '/zh/',
       title: 'iKi',
       description:
-        '用 TypeScript 写的开源 AI Agent 工具：重视 Prompt 缓存、用代码沙箱调 MCP 工具，并支持基于 git worktree 的多 Agent 并行协作。',
+        '本地优先的 TypeScript AI Agent Harness，通过共享 ~/.iki/ 本地存储连接终端 CLI/TUI、本地 Web 工作台、macOS 桌面端与飞书/Lark 网关。',
       themeConfig: {
         nav: [
           { text: '首页', link: '/zh/' },
@@ -143,7 +143,7 @@ export default defineConfig({
               text: '核心功能',
               items: [
                 { text: 'MCP 接入', link: '/zh/docs/mcp' },
-                { text: 'TypeScript 代码沙箱（PTC）', link: '/zh/docs/code-sandbox' },
+                { text: '程序化工具调用（PTC）', link: '/zh/docs/code-sandbox' },
                 { text: '多 Agent 协作与后台任务', link: '/zh/docs/swarm-and-jobs' },
                 { text: '即时通信网关与平台接入', link: '/zh/docs/im-gateway' },
                 { text: '上下文与缓存', link: '/zh/docs/context-and-cache' },

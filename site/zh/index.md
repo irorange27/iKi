@@ -1,6 +1,6 @@
 ---
 layout: page
-title: iKi — 开源 AI Agent 工具
+title: iKi — 本地优先的 TypeScript AI Agent Harness
 ---
 
 <LandingPage locale="zh" />

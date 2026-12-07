@@ -5,7 +5,11 @@ description: Run parallel agents in isolated git worktrees and keep long-running
 
 # Multi-Agent Swarm & Background Jobs
 
-Big tasks often split naturally into independent pieces—reviewing one module while refactoring another, or running a slow test suite while continuing to edit code. iKi supports both parallel agents (**Swarm**) and background shell jobs without leaving your terminal.
+Big tasks often split naturally into independent pieces—reviewing one module while refactoring another, or running a slow test suite while continuing to edit code. iKi supports both parallel agents (**Swarm**) in the CLI and durable background shell jobs.
+
+::: info Current Swarm scope
+The Swarm UI and live board/worker viewer (`/swarm`, `Ctrl+W`) are currently **CLI-only** (not yet exposed in Web or Desktop). Workers run as in-process loops—exiting the CLI stops active workers. `share` worktrees start from committed `HEAD` (uncommitted edits in your working tree are not copied into the worktree), and merging/resolving branches is currently left to standard `git` commands.
+:::
 
 ## Parallel Workers Without File Conflicts {#workspace-modes}
 
@@ -38,5 +42,5 @@ defaultTimeoutMs = 30000
 maxTimeoutMs = 600000
 promoteOnTimeout = true
 maxOutputBytes = 24000
-maxOutputLines = 400
+maxOutputLines = 200
 ```

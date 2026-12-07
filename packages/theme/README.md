@@ -12,8 +12,7 @@
 ## 边界
 
 - 不依赖任何 workspace 包，也不碰 IPC、renderer 组件、文件系统。
-- renderer 侧消费在 `@iki/desktop`（`useThemePresetGallery.ts`、`ThemeEditorModal.vue` 等）；主题色必须走 CSS 变量 / token，别在组件里硬编码。
-- 样式所有权见 [docs/conventions.md](../../docs/conventions.md) 的 Renderer conventions（theme tokens、light/dark、z-index 阶梯）。
+- renderer 侧消费在 `@iki/desktop`（同时服务 `@iki/web` 共享 SPA，`useThemePresetGallery.ts`、`ThemeEditorModal.vue` 等）；主题色必须走 CSS 变量 / token，别在组件里硬编码。
 
 ## 主要入口
 
@@ -29,10 +28,9 @@
 
 ```sh
 pnpm run ci:quality
-pnpm exec vitest run <path>
+pnpm exec vitest run packages/theme/tests
 ```
 
 ## 改这里之前
 
 - 根 [AGENTS.md](../../AGENTS.md)。
-- [docs/conventions.md](../../docs/conventions.md) —— 主题 token 与样式所有权约定。

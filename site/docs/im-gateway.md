@@ -1,27 +1,29 @@
 ---
 title: IM Gateway & Platforms
-description: Connect Feishu/Lark or other instant messaging platforms to iKi, configure gateway policies, and build new platform adapters.
+description: Connect Feishu/Lark to iKi, configure gateway policies, and implement additional platform adapters.
 ---
 
 # IM Gateway & Platforms
 
-`@iki/im` is iKi's decoupled instant messaging gateway shell. It bridges IM platforms (starting with Feishu / Lark) to the same `@iki/harness` runtime, `@iki/system-prompt` persona pipeline, and MCP tools—without introducing any IM, role, or tenant concepts into core packages.
+`@iki/im` is iKi's outer instant messaging gateway shell. It bridges chat platforms to the same `@iki/harness` runtime, `~/.iki/` session store, `@iki/system-prompt` persona pipeline, and MCP tools—without introducing IM, role, or tenant concepts into lower packages.
+
+Currently, **Feishu / Lark is the only built-in platform adapter**. Additional platforms can be added in code by implementing `PlatformAdapter` and `PlatformProvider`.
 
 ## Quick Start (Feishu / Lark) {#quick-start}
 
-Feishu / Lark support uses Node 24+ native `fetch` and `WebSocket` with zero third-party SDK dependencies, and supports one-click QR bot setup via OAuth Device Flow:
+Feishu / Lark support uses Node 24+ native `fetch` and `WebSocket` with zero third-party SDK dependencies, and supports QR bot setup via OAuth Device Flow:
 
 ```bash
-# 1. Scan the terminal QR code with Feishu (or use `iki connect lark` for Lark)
+# 1. Scan the terminal QR code with Feishu (or use `iki connect lark` / `iki connect feishu --lark` for Lark)
 iki connect feishu
 
-# 2. Start the gateway (automatically runs in ~/.iki/home by default)
+# 2. Start the gateway (runs in ~/.iki/home by default)
 iki gateway
 ```
 
 Useful flags:
 
-- `iki gateway --personality friendly|pragmatic|none` — override the default IM persona tone
+- `iki gateway --personality default|concise|friendly` — override the default IM persona tone
 - `iki gateway -C /path/to/workspace` — explicitly override the default `~/.iki/home` workspace
 - `iki connect feishu --no-start` — save credentials without starting the gateway immediately
 
@@ -33,23 +35,27 @@ Inside any connected IM conversation:
 - `/new` — reset the active thread for the current chat or topic
 - `/stop` — abort an in-flight turn immediately
 
-## Built-In Governance & Safety {#governance}
+## Built-In Governance & Current Limits {#governance}
 
-Every platform connected through `@iki/im` automatically inherits the gateway's shared runtime protections:
+Every platform connected through `@iki/im` inherits the gateway's shared runtime protections:
 
-- **Identity & Default-Deny**: external accounts are keyed by immutable platform user IDs (never display names). Unlinked users cannot invoke built-in tools or see `owner_only` MCP servers.
+- **Identity & Default-Deny**: external accounts are keyed by immutable platform user IDs (never display names). Unlinked users cannot invoke built-in tools or see `owner_only` MCP servers; `allowedTools` and `allowedMcpServerIds` ceilings are enforced on every turn.
 - **Group Hygiene**: inbound deduplication, bot-loop suppression (`ignoreBots`), `@bot` wake checks, ambient group message buffering (`group_buffer.ts`), and per-group sliding-window cooldown breakers.
 - **Session Routing & Prompt Context**: persistent `SessionRoute` ↔ `ikiThreadId` mapping (supporting private chats, groups, topics/threads, and optional per-user group isolation), multi-turn history replay, `PERSONA.md`, and `<im_context>` via `@iki/system-prompt`.
 - **Output Resilience**: fence-safe Markdown chunking respecting `maxMessageLength`, throttled streaming card edits when the platform supports `edit()`, and immediate abort when a user withdraws the target message.
 
+::: warning `sandboxMode` is not OS-enforced yet
+The policy resolver (`packages/im/src/policy.ts`) computes a `sandboxMode` (`'none' | 'workspace-write' | 'read-only'`), but the gateway runtime does **not** enforce OS-level sandboxing or interactive tool-approval prompts yet. Any tool permitted by `allowedTools` (such as `bash`/`pwsh` for the paired owner) executes directly with the local host user's OS permissions. Keep non-owner `memberTools` empty (`[]`, the default) unless you add external container/VM isolation.
+:::
+
 ## Configuration (`[im]`) {#settings}
 
-Tune gateway defaults in `~/.iki/settings.toml`:
+Tune gateway defaults in `~/.iki/settings.toml` (values match `ImSettingsSchema` in `packages/core/src/domain/settings.ts`):
 
 ```toml
 [im]
-defaultPersonality = "friendly"   # "friendly" | "pragmatic" | "none"
-busyPolicy = "queue"              # "queue" | "steer" | "reject"
+defaultPersonality = "friendly"   # "default" | "concise" | "friendly"
+busyPolicy = "queue"              # "queue" | "steer"
 groupIsolation = "shared"         # "shared" | "per_user"
 maxConcurrentTurns = 4
 ignoreBots = true
@@ -63,7 +69,7 @@ pairCodeTtlMs = 300000
 
 ## Implementing a New IM Platform {#implementing-a-platform}
 
-Adding a new platform (Telegram, Discord, Slack, WeCom, etc.) requires **2 contracts + 1 line of registration**. Gateway orchestration, identity linking, policy enforcement, session routing, and CLI commands stay untouched.
+Adding a new platform (Telegram, Discord, Slack, WeCom, etc.) in code requires **2 contracts + 1 line of registration**. Gateway orchestration, identity linking, policy enforcement, session routing, and CLI commands stay untouched.
 
 ### 1. Implement `PlatformAdapter`
 
